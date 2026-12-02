@@ -107,6 +107,16 @@ internal static class SupabaseChecks
         rejectWrite = true;
         await ThrowsAsync(() => RoomService.AddRoomAsync(new Room { Number = "101", Type = "Double", Bed = "Double", Price = 500000 }));
         Assert(writeCount == 2, "Failed writes must never be retried automatically.");
+        bool camTuKhoa = false;
+        try { await AccountService.DatTrangThaiTaiKhoanAsync(UserId, false); }
+        catch (InvalidOperationException) { camTuKhoa = true; }
+        Assert(camTuKhoa, "Client phải chặn tự khóa.");
+        var daKhoa = await AccountService.DatTrangThaiTaiKhoanAsync("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", false);
+        Assert(!daKhoa.IsActive, "Không đọc được kết quả khóa tài khoản.");
+        var leTanMoi = await AccountService.TaoTaiKhoanAsync(new AdminRegistration { Quyen = "receptionist" });
+        Assert(leTanMoi.Role == "receptionist", "Tạo lễ tân bị đổi thành admin.");
+        var hoSoMoi = await AccountService.CapNhatHoSoCaNhanAsync("  Tên đã sửa  ");
+        Assert(hoSoMoi.DisplayName == "Tên đã sửa" && HotelSession.CurrentAccount.DisplayName == "Tên đã sửa", "Chưa cập nhật hồ sơ trong phiên.");
         await HotelSession.LogoutAsync();
         Assert(HotelSession.CurrentAccount == null, "Logout must clear the session.");
         await ThrowsAsync(() => RoomService.GetRoomsAsync());
@@ -175,6 +185,19 @@ internal static class SupabaseChecks
             }
 
             Assert(request.Headers.Authorization.Parameter == "renewed-token", "Request must use refreshed JWT.");
+            if (path == "/rest/v1/rpc/quan_tri_dat_trang_thai_tai_khoan")
+            {
+                var duLieu = request.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                Assert(duLieu.Contains("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb") && duLieu.Contains("false"), "Gửi sai mã hoặc trạng thái khóa.");
+                return Json("{\"UserId\":\"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb\",\"Role\":\"customer\",\"IsActive\":false}");
+            }
+            if (path == "/functions/v1/tao-tai-khoan")
+            {
+                Assert(request.Content.ReadAsStringAsync().Result.Contains("receptionist"), "Thiếu quyền lễ tân trong yêu cầu.");
+                return Json("{\"UserId\":\"new-staff\",\"Role\":\"receptionist\",\"IsActive\":true}");
+            }
+            if (path == "/rest/v1/rpc/cap_nhat_ho_so_ca_nhan")
+                return Json("{\"UserId\":\"" + UserId + "\",\"Role\":\"admin\",\"DisplayName\":\"Tên đã sửa\",\"IsActive\":true}");
             if (path.StartsWith("/rest/v1/rpc/hotel_get_rooms"))
                 return Json("[{\"Id\":1,\"Number\":\"101\",\"Type\":\"Double\",\"Bed\":\"Double\",\"Price\":500000,\"IsOccupied\":true}]");
             if (path == "/functions/v1/create-admin")

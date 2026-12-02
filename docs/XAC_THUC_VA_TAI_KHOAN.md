@@ -47,6 +47,18 @@ Mật khẩu không được trim hoặc lưu ra file; OTP cho phép dán, dài 
 
 Không tự thay đổi cấu hình cloud khi chạy kiểm thử offline.
 
+## Quản trị tài khoản và hồ sơ
+
+- `AccountService.TaoTaiKhoanAsync`: endpoint `functions/v1/tao-tai-khoan`,
+  chỉ admin hoạt động tạo admin/lễ tân. Body thêm `Quyen` là `admin` hoặc
+  `receptionist`. Endpoint mới tránh trường hợp hàm cũ bỏ qua quyền và tạo nhầm admin.
+- Hàm `create-admin` cũ vẫn tương thích với client cũ, mặc định tạo admin.
+- `DatTrangThaiTaiKhoanAsync`: gọi RPC migration 005. Không xóa Auth user.
+- `CapNhatHoSoCaNhanAsync`: sửa tên của chính mình và cập nhật tên trong phiên.
+- Triển khai lại `create-admin` và triển khai `tao-tai-khoan` từ source hiện tại
+  khi đưa tính năng lên cloud. Không đặt service_role key vào cấu hình WinForms.
+- Kiểm thử Edge Function offline: `node tests/KiemThuTaoTaiKhoan.mjs` (Node 24+).
+
 ## Kiểm thử thực hiện
 
 - `scripts/Test-Supabase.ps1`: HTTP mô phỏng, không gửi thư hoặc gọi cloud.

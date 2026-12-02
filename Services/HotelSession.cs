@@ -136,6 +136,15 @@ namespace HotelData
             DataChanged?.Invoke(topic);
         }
 
+        internal static void CapNhatHoSoHienTai(StaffAccount hoSo)
+        {
+            if (hoSo == null || CurrentAccount == null || hoSo.UserId != CurrentAccount.UserId || !hoSo.IsActive)
+                throw new IOException("Phiên đã thay đổi. Vui lòng đăng nhập lại trước khi sửa hồ sơ.");
+            // Không nhận quyền mới từ giao diện; hoSo là phản hồi RPC đã kiểm quyền.
+            CurrentAccount = hoSo;
+            Authenticated?.Invoke();
+        }
+
         private static void SetTokens(AuthResponse response)
         {
             accessToken = response.access_token;

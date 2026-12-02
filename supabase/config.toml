@@ -1,2 +1,5 @@
 [functions.create-admin]
 verify_jwt = true
+
+[functions.tao-tai-khoan]
+verify_jwt = true
