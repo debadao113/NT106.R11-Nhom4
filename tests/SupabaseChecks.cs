@@ -16,6 +16,7 @@ internal static class SupabaseChecks
     private static int writeCount;
     private static bool denyProfile;
     private static bool rejectWrite;
+    private static string quyenGiaLap = "admin";
     private static string expectedEmail = "staff@example.com";
     private static int Main()
     {
@@ -47,6 +48,9 @@ internal static class SupabaseChecks
         Assert(invalidUsernameRejected, "Invalid username accepted.");
         Assert(new StaffAccount { Role = "admin" }.IsAdmin, "Admin permissions missing.");
         Assert(!new StaffAccount { Role = "receptionist" }.IsAdmin, "Receptionist must not gain admin permissions.");
+        Assert(new StaffAccount { Role = "receptionist" }.LaNhanVien, "Lễ tân phải được nhận diện là nhân viên.");
+        Assert(new StaffAccount { Role = "customer" }.LaKhachHang, "Thiếu nhận diện khách hàng.");
+        Assert(!new StaffAccount { Role = "customer" }.LaNhanVien, "Khách không được nhận diện là nhân viên.");
         foreach (var key in new[]
         {
             "sb_secret_forbidden",
@@ -69,6 +73,10 @@ internal static class SupabaseChecks
         try { await AccountService.CreateAdminAsync(new AdminRegistration()); }
         catch (InvalidOperationException) { accountCreationDenied = true; }
         Assert(accountCreationDenied, "Receptionists must not create accounts from the client service.");
+        bool camThemPhong = false;
+        try { await RoomService.AddRoomAsync(new Room()); }
+        catch (InvalidOperationException) { camThemPhong = true; }
+        Assert(camThemPhong && writeCount == 0, "Lễ tân không được gửi yêu cầu thêm phòng.");
         account.Role = "admin";
         // The login token expires immediately in this fixture. Only one concurrent
         // request may refresh it; the others must reuse the refreshed token.
@@ -94,6 +102,18 @@ internal static class SupabaseChecks
             await HotelSession.LoginAsync(username, "not-a-real-password");
             await HotelSession.LogoutAsync(false);
         }
+        expectedEmail = "staff@example.com";
+        quyenGiaLap = "customer";
+        var khach = await HotelSession.LoginAsync(expectedEmail, "not-a-real-password");
+        Assert(khach.LaKhachHang && !khach.LaNhanVien && !khach.IsAdmin, "Phiên khách bị gán sai quyền.");
+        bool camKhachThemPhong = false;
+        try { await RoomService.AddRoomAsync(new Room()); }
+        catch (InvalidOperationException) { camKhachThemPhong = true; }
+        Assert(camKhachThemPhong && writeCount == 2, "Khách không được gửi yêu cầu thêm phòng.");
+        await HotelSession.LogoutAsync(false);
+        quyenGiaLap = "unknown";
+        await ThrowsAsync(() => HotelSession.LoginAsync(expectedEmail, "not-a-real-password"));
+        Assert(HotelSession.CurrentAccount == null, "Quyền không hợp lệ vẫn tạo phiên.");
     }
 
     private sealed class FakeHandler : HttpMessageHandler
@@ -122,7 +142,7 @@ internal static class SupabaseChecks
             if (path.StartsWith("/rest/v1/profiles"))
             {
                 Assert(request.Headers.Authorization.Parameter == "first-token", "Profile requires login JWT.");
-                return Json(denyProfile ? "[]" : "[{\"UserId\":\"" + UserId + "\",\"Email\":\"staff@example.com\",\"DisplayName\":\"Staff\",\"Role\":\"admin\"}]");
+                return Json(denyProfile ? "[]" : "[{\"UserId\":\"" + UserId + "\",\"Email\":\"staff@example.com\",\"DisplayName\":\"Staff\",\"Role\":\"" + quyenGiaLap + "\"}]");
             }
 
             Assert(request.Headers.Authorization.Parameter == "renewed-token", "Request must use refreshed JWT.");

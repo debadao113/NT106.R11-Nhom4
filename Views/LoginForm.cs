@@ -53,7 +53,13 @@ namespace ChuuongTrinhQuanLyKhachSan
             labelError.Visible = true;
             try
             {
-                await HotelSession.LoginAsync(txtUsername.Text.Trim(), txtPassword.Text);
+                var account = await HotelSession.LoginAsync(txtUsername.Text.Trim(), txtPassword.Text);
+                // Chưa mở Dashboard nội bộ cho khách khi giao diện khách chưa có.
+                if (!account.LaNhanVien)
+                {
+                    await HotelSession.LogoutAsync(false);
+                    throw new InvalidOperationException("Tài khoản khách hàng đã được xác thực. Giao diện khách hàng đang được phát triển.");
+                }
                 if (IsDisposed)
                     return;
                 labelError.Visible = false;

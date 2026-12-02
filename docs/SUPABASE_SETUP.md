@@ -13,7 +13,7 @@
 
 1. Mở https://supabase.com/dashboard và tạo project trong tài khoản của nhóm.
 2. Chọn gói Free nếu phù hợp; tự đặt và giữ mật khẩu database. Không đưa mật khẩu vào mã nguồn.
-3. Với project mới, chạy `001_hotel.sql` rồi `003_admin_accounts.sql` trong SQL Editor. Không chạy lại trên project nhóm hiện tại. Dự án chỉ giữ migration schema và migration quyền admin hiện tại.
+3. Với project mới, chạy lần lượt `001_hotel.sql`, `003_admin_accounts.sql`, `004_phan_quyen_khach_hang.sql` trong SQL Editor. Project nhóm đã có 001/003 chỉ chạy migration 004 mới; không chạy lại các migration cũ. Xem [phân quyền ba vai trò](PHAN_QUYEN_VA_DATABASE.md).
 4. Lấy Project URL và publishable key tại phần API của project. Có thể dùng anon key cũ; không dùng `service_role` hoặc secret key.
 
 Project URL và public key xác định project, không cấp quyền quản trị. Quyền đọc/ghi được kiểm soát bởi JWT của người đăng nhập, RLS và các hàm nghiệp vụ.

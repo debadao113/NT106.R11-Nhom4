@@ -50,7 +50,8 @@ Khi thêm tính năng: thêm model nếu cần → service gọi API → View hi
 ## Chức năng và quyền
 
 - `admin`: quản lý phòng, khách, hồ sơ nhân viên và tạo thêm admin từ app. Mọi admin có quyền ngang nhau.
-- `receptionist`: quản lý phòng, nhận/trả phòng và khách hàng.
+- `receptionist`: xem phòng, nhận/trả phòng và khách hàng; sau migration 004 chỉ admin được thêm phòng.
+- `customer`: sau migration 004 được xem danh mục giá phòng và hồ sơ của chính mình. Giao diện khách đang phát triển, chưa mở Dashboard nhân viên cho khách.
 - Auth user chưa được cấp `profiles`, hoặc bị đặt `is_active = false`, không được truy cập dữ liệu khách sạn.
 - Hồ sơ nhân sự tách khỏi tài khoản Auth; không có cột mật khẩu trong bảng nhân viên.
 - Nhận phòng khóa bản ghi phòng và có chỉ mục chống hai lượt lưu trú đang hoạt động trên một phòng. Trả phòng kiểm tra ngày trong cùng giao dịch.
@@ -60,6 +61,9 @@ Khi thêm tính năng: thêm model nếu cần → service gọi API → View hi
 - Thao tác ghi không được tự retry khi lỗi mạng. Tải lại và kiểm tra kết quả trước khi gửi lại.
 
 Xem [tạo admin từ app](docs/ADMIN_ACCOUNTS.md).
+
+Xem [database, phân quyền ba vai trò và API mới](docs/PHAN_QUYEN_VA_DATABASE.md).
+Migration mới cần triển khai riêng: `004_phan_quyen_khach_hang.sql`; không tự áp dụng khi build app.
 
 ## Kiểm thử
 

@@ -33,7 +33,9 @@ namespace HotelData
                 var session = await Client.SendAsync<AuthResponse>(HttpMethod.Post, "auth/v1/token?grant_type=password", new { email, password }).ConfigureAwait(false);
                 var profiles = await Client.SendAsync<List<StaffAccount>>(HttpMethod.Get, "rest/v1/profiles?select=UserId:user_id,Email:email,DisplayName:display_name,Role:role,IsActive:is_active&is_active=eq.true&user_id=eq." + Uri.EscapeDataString(session.user.id), token: session.access_token).ConfigureAwait(false);
                 if (profiles.Count != 1)
-                    throw new IOException("Tài khoản chưa có hồ sơ nhân viên hoạt động. Nhờ quản trị viên cấp quyền trong Supabase.");
+                    throw new IOException("Tài khoản chưa có hồ sơ hoạt động. Vui lòng liên hệ quản trị viên.");
+                if (!profiles[0].LaNhanVien && !profiles[0].LaKhachHang)
+                    throw new IOException("Quyền tài khoản không được hỗ trợ.");
                 SetTokens(session);
                 CurrentAccount = profiles[0];
             }
