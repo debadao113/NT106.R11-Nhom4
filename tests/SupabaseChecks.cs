@@ -147,6 +147,11 @@ internal static class SupabaseChecks
             Assert(request.RequestUri.Scheme == "https", "HTTPS required.");
             Assert(string.Join("", request.Headers.GetValues("apikey")) == "sb_publishable_test", "Missing API key.");
             string path = request.RequestUri.PathAndQuery;
+            if (path == "/rest/v1/rpc/khoi_tao_ho_so_khach_hang")
+            {
+                Assert(request.Headers.Authorization.Parameter == "first-token", "Khởi tạo hồ sơ phải dùng phiên vừa xác nhận.");
+                return Json("{\"message\":\"Tài khoản chưa được cấp quyền.\"}", HttpStatusCode.Forbidden);
+            }
             if (path.Contains("grant_type=password"))
             {
                 Assert(request.Headers.Authorization == null, "Login must not inherit a stale token.");

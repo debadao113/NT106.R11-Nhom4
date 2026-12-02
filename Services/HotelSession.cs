@@ -32,6 +32,14 @@ namespace HotelData
                 AuthenticationLost?.Invoke();
                 var session = await Client.SendAsync<AuthResponse>(HttpMethod.Post, "auth/v1/token?grant_type=password", new { email, password }).ConfigureAwait(false);
                 var profiles = await Client.SendAsync<List<StaffAccount>>(HttpMethod.Get, "rest/v1/profiles?select=UserId:user_id,Email:email,DisplayName:display_name,Role:role,IsActive:is_active&is_active=eq.true&user_id=eq." + Uri.EscapeDataString(session.user.id), token: session.access_token).ConfigureAwait(false);
+                // Chỉ RPC phía server được tạo profile customer cho email đã xác nhận.
+                // Hồ sơ bị khóa hoặc tài khoản cũ không được tự nâng quyền/kích hoạt lại.
+                if (profiles.Count == 0)
+                {
+                    var hoSoMoi = await Client.SendAsync<StaffAccount>(HttpMethod.Post,
+                        "rest/v1/rpc/khoi_tao_ho_so_khach_hang", new { }, session.access_token).ConfigureAwait(false);
+                    if (hoSoMoi != null) profiles.Add(hoSoMoi);
+                }
                 if (profiles.Count != 1)
                     throw new IOException("Tài khoản chưa có hồ sơ hoạt động. Vui lòng liên hệ quản trị viên.");
                 if (!profiles[0].LaNhanVien && !profiles[0].LaKhachHang)
