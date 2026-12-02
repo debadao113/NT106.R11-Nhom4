@@ -17,7 +17,37 @@ Chạy `005_xac_thuc_va_tai_khoan.sql` sau 004, rồi chạy
 Đăng nhập bằng email kỹ thuật `@staff.hoteldesk.invalid` vẫn hỗ trợ tài khoản
 nhân viên cũ, nhưng địa chỉ đó không nhận được thư OTP hoặc khôi phục.
 
-## Kiểm thử
+## Dịch vụ đăng ký và mật khẩu
+
+`Services/DichVuXacThuc.cs` gọi trực tiếp Auth API qua HTTPS:
+
+| Phương thức | API Supabase |
+| --- | --- |
+| `DangKyAsync` | POST `/auth/v1/signup` |
+| `GuiLaiMaDangKyAsync` | POST `/auth/v1/resend`, type `signup` |
+| `XacNhanDangKyAsync` | POST `/auth/v1/verify`, type `signup`, sau đó khởi tạo profile qua RPC |
+| `GuiMaKhoiPhucAsync` | POST `/auth/v1/recover` |
+| `DatLaiMatKhauAsync` | Xác minh OTP `recovery`, PUT `/auth/v1/user` bằng token vừa xác minh |
+| `DoiMatKhauAsync` | Xác thực lại bằng mật khẩu hiện tại, PUT `/auth/v1/user` |
+
+Phiên xác minh/khôi phục không thay thế phiên làm việc của `HotelSession`.
+Token tạm được thu hồi trong `finally` theo khả năng; lỗi dọn phiên không được
+báo thành đổi mật khẩu thất bại. Không tự retry thao tác gửi thư/đổi mật khẩu.
+Mật khẩu không được trim hoặc lưu ra file; OTP cho phép dán, dài 6–10 chữ số.
+
+### Cấu hình email bắt buộc trước thử nghiệm thật
+
+1. Bật Email provider và Confirm email trong Supabase Auth.
+2. Cấu hình SMTP và hạn mức gửi theo nhà cung cấp email của nhóm.
+3. Trong template **Confirm signup** và **Reset password**, hiển thị mã
+   `{{ .Token }}` để người dùng nhập trên desktop; không chỉ gửi link.
+4. Thử bằng email thật. Email kỹ thuật `.invalid` không nhận thư.
+5. Nếu bật Secure password change yêu cầu xác thực bổ sung, kiểm tra lại
+   luồng đổi mật khẩu trên project thật trước khi phát hành.
+
+Không tự thay đổi cấu hình cloud khi chạy kiểm thử offline.
+
+## Kiểm thử thực hiện
 
 - `scripts/Test-Supabase.ps1`: HTTP mô phỏng, không gửi thư hoặc gọi cloud.
 - `node tests/KiemThuPhanQuyen.mjs`: PostgreSQL trong bộ nhớ, gồm migration

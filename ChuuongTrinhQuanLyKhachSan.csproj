@@ -48,6 +48,7 @@
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Services\DichVuXacThuc.cs" />
     <Compile Include="Views\Controls\RoomsControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
