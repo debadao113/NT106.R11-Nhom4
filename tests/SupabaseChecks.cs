@@ -39,6 +39,20 @@ internal static class SupabaseChecks
 
     private static async Task RunAsync()
     {
+        foreach (var loi in new[] {
+            new[] { "invalid_credentials", "Email hoặc mật khẩu không đúng." },
+            new[] { "email_not_confirmed", "Email chưa được xác nhận" },
+            new[] { "otp_expired", "Mã xác nhận không đúng hoặc đã hết hạn" }
+        })
+        {
+            using (var clientLoi = new SupabaseClient(new SupabaseSettings("https://example.supabase.co", "sb_publishable_test"), new TraLoiAuth(loi[0])))
+            {
+                bool daNhanLoi = false;
+                try { await clientLoi.SendAsync<object>(HttpMethod.Post, "auth/v1/verify"); }
+                catch (SupabaseException ex) { daNhanLoi = ex.Message.Contains(loi[1]); }
+                Assert(daNhanLoi, "Thông báo Auth bị nhầm với lỗi hết phiên: " + loi[0]);
+            }
+        }
         Assert(LoginIdentity.ToEmail(" nhom4 ") == "nhom4@staff.hoteldesk.invalid", "Username normalization failed.");
         Assert(LoginIdentity.ToEmail("Long") == "long@staff.hoteldesk.invalid", "Username case mapping failed.");
         Assert(LoginIdentity.ToEmail("staff@example.com") == "staff@example.com", "Existing email login must keep working.");
@@ -114,6 +128,16 @@ internal static class SupabaseChecks
         quyenGiaLap = "unknown";
         await ThrowsAsync(() => HotelSession.LoginAsync(expectedEmail, "not-a-real-password"));
         Assert(HotelSession.CurrentAccount == null, "Quyền không hợp lệ vẫn tạo phiên.");
+    }
+
+    private sealed class TraLoiAuth : HttpMessageHandler
+    {
+        private readonly string maLoi;
+        public TraLoiAuth(string maLoi) { this.maLoi = maLoi; }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            return Json("{\"error_code\":\"" + maLoi + "\"}", HttpStatusCode.Forbidden);
+        }
     }
 
     private sealed class FakeHandler : HttpMessageHandler
