@@ -19,7 +19,8 @@ namespace HotelData
             ketNoi = client ?? new SupabaseClient(SupabaseSettings.Load());
         }
 
-        public async Task DangKyAsync(string email, string tenHienThi, string matKhau)
+        // True: cần nhập OTP; False: project đã xác nhận tự động.
+        public async Task<bool> DangKyAsync(string email, string tenHienThi, string matKhau)
         {
             email = KiemTraEmail(email);
             tenHienThi = (tenHienThi ?? "").Trim();
@@ -32,6 +33,7 @@ namespace HotelData
             // Có project tắt xác nhận email và trả token ngay. Không tự đăng nhập
             // bằng token này; giao diện đăng ký không thay thế phiên đang dùng.
             await ThuHoiPhienTamAsync(phien).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(phien?.access_token);
         }
 
         public Task GuiLaiMaDangKyAsync(string email)

@@ -42,6 +42,7 @@
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
     <Reference Include="System.Configuration" />
@@ -49,6 +50,13 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Services\DichVuXacThuc.cs" />
+    <Compile Include="Infrastructure\LuuPhienDangNhap.cs" />
+    <Compile Include="Views\XacThucForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="Views\XacThucForm.Designer.cs"><DependentUpon>XacThucForm.cs</DependentUpon></Compile>
+    <Compile Include="Views\HoSoCaNhanForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="Views\HoSoCaNhanForm.Designer.cs"><DependentUpon>HoSoCaNhanForm.cs</DependentUpon></Compile>
+    <Compile Include="Views\QuanLyTaiKhoanForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="Views\QuanLyTaiKhoanForm.Designer.cs"><DependentUpon>QuanLyTaiKhoanForm.cs</DependentUpon></Compile>
     <Compile Include="Views\Controls\RoomsControl.cs">
       <SubType>UserControl</SubType>
     </Compile>

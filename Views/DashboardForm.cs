@@ -27,6 +27,18 @@ namespace ChuuongTrinhQuanLyKhachSan
             UiTheme.SetIcon(btnCustomerDetail, "people", UiTheme.Primary);
             UiTheme.SetIcon(btnEmployee, "staff", UiTheme.Primary);
             UiTheme.SetIcon(btnAccounts, "staff", UiTheme.Primary);
+            var nutHoSo = UiTheme.Button("Hồ sơ cá nhân");
+            nutHoSo.Name = "nutHoSoCaNhan";
+            nutHoSo.Width = btnAccounts.Width;
+            nutHoSo.Click += delegate
+            {
+                using (var hoSo = new HoSoCaNhanForm())
+                {
+                    hoSo.ShowDialog(this);
+                    if (hoSo.CanDangNhapLai) btnLogout.PerformClick();
+                }
+            };
+            navigation.Controls.Add(nutHoSo);
             overviewPage.CheckInRequested += delegate
             {
                 btnCustomerRes.PerformClick();
@@ -142,7 +154,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         private void btnAccounts_Click(object sender, EventArgs e)
         {
             if (HotelSession.CurrentAccount?.IsAdmin != true) return;
-            using (var dialog = new AdminAccountsForm()) dialog.ShowDialog(this);
+            using (var dialog = new QuanLyTaiKhoanForm()) dialog.ShowDialog(this);
         }
 
         public bool LoggedOut { get; private set; }
