@@ -63,6 +63,28 @@ namespace HotelData
 
         private static string ReadError(HttpStatusCode status, string content, bool fromFunction)
         {
+            // Dịch mã lỗi Auth trước HTTP 401/403 để không nhầm OTP hoặc
+            // mật khẩu sai với một phiên đăng nhập đã hết hạn.
+            try
+            {
+                var body = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(content);
+                object code;
+                if (body != null && (body.TryGetValue("error_code", out code) || body.TryGetValue("code", out code)))
+                {
+                    switch (Convert.ToString(code))
+                    {
+                        case "invalid_credentials": return "Email hoặc mật khẩu không đúng.";
+                        case "email_not_confirmed": return "Email chưa được xác nhận. Vui lòng nhập mã xác nhận đã gửi qua email.";
+                        case "otp_expired": return "Mã xác nhận không đúng hoặc đã hết hạn. Vui lòng yêu cầu mã mới.";
+                        case "weak_password": return "Mật khẩu chưa đáp ứng chính sách bảo mật của hệ thống.";
+                        case "same_password": return "Mật khẩu mới phải khác mật khẩu đang dùng.";
+                        case "email_address_invalid": return "Địa chỉ email không hợp lệ.";
+                        case "over_email_send_rate_limit": return "Đã đạt giới hạn gửi email. Vui lòng đợi rồi thử lại.";
+                        case "reauthentication_needed": return "Cần xác thực lại trước khi đổi mật khẩu.";
+                    }
+                }
+            }
+            catch (Exception) { /* Cổng mạng có thể trả HTML thay cho JSON. */ }
             if (fromFunction && status == HttpStatusCode.NotFound)
                 return "Chức năng quản lý tài khoản chưa được triển khai trên Supabase.";
             if (fromFunction && status == HttpStatusCode.ServiceUnavailable)

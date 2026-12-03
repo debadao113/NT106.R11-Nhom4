@@ -13,7 +13,7 @@
 
 1. Mở https://supabase.com/dashboard và tạo project trong tài khoản của nhóm.
 2. Chọn gói Free nếu phù hợp; tự đặt và giữ mật khẩu database. Không đưa mật khẩu vào mã nguồn.
-3. Với project mới, chạy `001_hotel.sql` rồi `003_admin_accounts.sql` trong SQL Editor. Không chạy lại trên project nhóm hiện tại. Dự án chỉ giữ migration schema và migration quyền admin hiện tại.
+3. Project mới chạy migration 001 → 003 → 004 → `005_xac_thuc_va_tai_khoan.sql`. Project nhóm đã có 001/003/004 chỉ chạy 005. Không chạy lại migration cũ. Xem [phân quyền](PHAN_QUYEN_VA_DATABASE.md) và [xác thực/tài khoản](XAC_THUC_VA_TAI_KHOAN.md).
 4. Lấy Project URL và publishable key tại phần API của project. Có thể dùng anon key cũ; không dùng `service_role` hoặc secret key.
 
 Project URL và public key xác định project, không cấp quyền quản trị. Quyền đọc/ghi được kiểm soát bởi JWT của người đăng nhập, RLS và các hàm nghiệp vụ.
@@ -75,8 +75,8 @@ Muốn phát hành bản exe cho thành viên: gửi cả nội dung `bin/Releas
 3. Hai máy cùng nhận một phòng: chỉ một thao tác được thành công; thao tác còn lại báo phòng đã được nhận.
 4. Trả phòng: ngày không được trước ngày nhận; phòng trở về trạng thái trống.
 5. Lễ tân không truy cập được quản lý nhân viên; API cũng chặn thao tác nhân sự dù gọi trực tiếp.
-6. User Auth chưa có profile hoặc profile không hoạt động không được đăng nhập vào app.
-7. Chạy kiểm thử database ở `supabase/tests/permissions_and_stays.sql` trong SQL Editor. Script dùng dữ liệu thử trong một transaction rồi rollback, không giữ lại dữ liệu thử.
+6. Tài khoản bị khóa không truy cập được dữ liệu. Sau migration 005, email đã xác nhận có thể khởi tạo hồ sơ customer của chính mình; khách chưa mở Dashboard nhân viên.
+7. Kiểm tra đăng ký/OTP, khôi phục, ghi nhớ và khóa/mở tài khoản theo checklist trong `XAC_THUC_VA_TAI_KHOAN.md`. Các file kiểm thử đã được gỡ khỏi bản chia sẻ.
 
 Đổi Wi-Fi không cần cấu hình lại IP. Nếu project đang tạm dừng hoặc mất mạng, app báo lỗi và cho tải lại; không tự động gửi lại thao tác ghi, vì thao tác trước có thể đã được xử lý.
 

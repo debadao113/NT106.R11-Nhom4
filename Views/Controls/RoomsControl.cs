@@ -33,12 +33,14 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             if (IsDisposed || HotelSession.CurrentAccount == null)
                 return;
             rooms = result;
+            btnAddRoom.Enabled = HotelSession.CurrentAccount.IsAdmin;
             ApplyFilter();
         }
 
         private void ClearRooms()
         {
             rooms.Clear();
+            btnAddRoom.Enabled = false;
             DataGridView1.DataSource = null;
         }
 
