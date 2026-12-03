@@ -40,11 +40,22 @@ Mật khẩu không được trim hoặc lưu ra file; OTP cho phép dán, dài 
 2. Cấu hình SMTP và hạn mức gửi theo nhà cung cấp email của nhóm.
 3. Trong template **Confirm signup** và **Reset password**, hiển thị mã
    `{{ .Token }}` để người dùng nhập trên desktop; không chỉ gửi link.
+   Nội dung sẵn để dán: [xác nhận đăng ký](../supabase/templates/xac-nhan-dang-ky.html)
+   và [khôi phục mật khẩu](../supabase/templates/khoi-phuc-mat-khau.html).
+   Tiêu đề lần lượt là `HotelDesk - Mã xác nhận tài khoản` và
+   `HotelDesk - Mã khôi phục mật khẩu`. File trong Git không tự thay template trên cloud.
 4. Thử bằng email thật. Email kỹ thuật `.invalid` không nhận thư.
 5. Nếu bật Secure password change yêu cầu xác thực bổ sung, kiểm tra lại
    luồng đổi mật khẩu trên project thật trước khi phát hành.
 
 Không tự thay đổi cấu hình cloud khi chạy kiểm thử offline.
+
+SMTP mặc định của Supabase chỉ gửi tới email thành viên tổ chức, với hạn mức
+thấp (tại 03/12/2026: 2 email/giờ). Muốn khách dùng email bất kỳ, cần cấu hình
+SMTP riêng trong Authentication. Chủ project tự nhập mật khẩu/API key SMTP
+trên dashboard; không lưu vào Git hoặc App.config. Xem
+[SMTP của Supabase](https://supabase.com/docs/guides/auth/auth-smtp) và
+[biến template OTP](https://supabase.com/docs/guides/auth/auth-email-templates).
 
 ## Quản trị tài khoản và hồ sơ
 
