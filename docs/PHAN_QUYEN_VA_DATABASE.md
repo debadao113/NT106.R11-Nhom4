@@ -95,40 +95,18 @@ thay vì mở Dashboard nội bộ. Long thay nhánh này bằng giao diện kh�
 
 ## Triển khai và kiểm tra
 
-1. Trên project nhóm đã có 001 và 003, chạy **chỉ migration 004** trong SQL Editor.
-2. Chạy `supabase/tests/phan_quyen_ba_vai_tro.sql`. Kết quả cuối phải có `PASS`.
-3. Chạy lại `permissions_and_stays.sql` và `admin_accounts.sql` để kiểm tra hồi quy.
-4. Build app mới. Thử admin thêm phòng; lễ tân chỉ xem và nhận/trả phòng.
-5. Thử hai tài khoản khách qua API: không thấy hồ sơ nhau, không gọi được API nội bộ.
+Project mới chạy 001 → 003 → 004 → 005. Project nhóm đã triển khai 004 chỉ cần
+chạy 005 cho các chức năng tài khoản mới. Không chạy lại 003 sau 004 vì constraint
+cũ chỉ chấp nhận admin/lễ tân.
 
-Không chạy lại 003 sau 004: constraint cũ chỉ cho admin/lễ tân và không chứa customer.
-Project mới chạy theo thứ tự 001 → 003 → 004.
-Migration 004 có thể chạy lại; dữ liệu thử của ba script SQL được rollback.
-Rollback transaction không hoàn tác số thứ tự identity đã cấp, nên ID có thể có khoảng trống.
+Kiểm tra thủ công bằng ba vai trò: admin thêm phòng; lễ tân xem/nhận/trả phòng;
+khách chỉ đọc danh mục và hồ sơ mình. Tài khoản khóa phải bị chặn; mọi client
+không được tự sửa role/is_active. Xem checklist xác thực trong
+[XAC_THUC_VA_TAI_KHOAN.md](XAC_THUC_VA_TAI_KHOAN.md).
 
-Chưa tạo trigger tự cấp profile khi đăng ký ở bước này. Để kiểm tra cloud,
-chủ project có thể tạo Auth user thử rồi thêm profile với `role='customer'`;
-không cấp quyền admin dựa trên metadata do người dùng tự gửi.
-
-## Kiểm thử tại máy phát triển
-
-```powershell
-.\scripts\Test-Supabase.ps1
-```
-
-Kiểm thử HTTP mô phỏng và nhận diện vai trò, không gọi cloud.
-
-Muốn chạy SQL bằng PostgreSQL tạm trong bộ nhớ:
-
-```powershell
-npm install --prefix "$env:TEMP\nt106-kiem-thu-phan-quyen" --no-audit --no-fund @electric-sql/pglite
-node tests\KiemThuPhanQuyen.mjs
-```
-
-Script tạo schema Auth tối thiểu và chạy RLS/GRANT/SQL trên PostgreSQL của PGlite,
-gồm kiểm tra migration chạy lại và toàn bộ ba script SQL. Không sử dụng key,
-không kết nối Supabase thật. Kiểm thử này không thay thế kiểm tra Auth, REST,
-Edge Function và project cloud thực tế. Không cần cài PGlite để chạy WinForms.
+Các bộ kiểm thử SQL/HTTP đã được chạy trước khi gỡ file kiểm thử theo yêu cầu.
+Tên file ở phần lịch sử triển khai mô tả kết quả tại thời điểm đó, không phải
+lệnh chạy trong bản hiện tại.
 
 Tài liệu tham khảo:
 - [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)
