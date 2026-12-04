@@ -54,6 +54,7 @@
     <Compile Include="Views\XacThucForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\XacThucForm.Designer.cs"><DependentUpon>XacThucForm.cs</DependentUpon></Compile>
     <Compile Include="Views\HoSoCaNhanForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="Views\KhachHangForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\HoSoCaNhanForm.Designer.cs"><DependentUpon>HoSoCaNhanForm.cs</DependentUpon></Compile>
     <Compile Include="Views\QuanLyTaiKhoanForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\QuanLyTaiKhoanForm.Designer.cs"><DependentUpon>QuanLyTaiKhoanForm.cs</DependentUpon></Compile>

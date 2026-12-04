@@ -65,7 +65,7 @@ Không tự thay đổi cấu hình cloud khi chạy kiểm thử offline.
   đăng nhập ngay thay vì yêu cầu mã không tồn tại.
 - Vào **Hồ sơ cá nhân** để sửa tên hoặc đổi mật khẩu. Đổi xong cần đăng nhập lại.
 - Admin mở mục tài khoản để tạo admin/lễ tân, tìm kiếm, khóa và mở khóa.
-- Khách được xác thực nhưng chưa mở Dashboard nội bộ; giao diện khách riêng đang phát triển.
+- Khách đăng nhập vào màn hình riêng để xem danh mục giá phòng và mở hồ sơ cá nhân.
 
 ## Ghi nhớ phiên trên Windows
 

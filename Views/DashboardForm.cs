@@ -29,7 +29,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             UiTheme.SetIcon(btnAccounts, "staff", UiTheme.Primary);
             var nutHoSo = UiTheme.Button("Hồ sơ cá nhân");
             nutHoSo.Name = "nutHoSoCaNhan";
-            nutHoSo.Width = btnAccounts.Width;
+            nutHoSo.Margin = btnAccounts.Margin;
             nutHoSo.Click += delegate
             {
                 using (var hoSo = new HoSoCaNhanForm())
@@ -39,6 +39,8 @@ namespace ChuuongTrinhQuanLyKhachSan
                 }
             };
             navigation.Controls.Add(nutHoSo);
+            navigation.SizeChanged += delegate { ResizeMenu(); };
+            ResizeMenu();
             overviewPage.CheckInRequested += delegate
             {
                 btnCustomerRes.PerformClick();
@@ -69,6 +71,13 @@ namespace ChuuongTrinhQuanLyKhachSan
             dateLabel.Text = DateTime.Now.ToString("dddd, dd/MM/yyyy", CultureInfo.GetCultureInfo("vi-VN"));
         }
 
+        private void ResizeMenu()
+        {
+            int width = navigation.Width - SystemInformation.VerticalScrollBarWidth;
+            foreach (Control button in navigation.Controls)
+                button.Width = Math.Max(0, width - button.Margin.Horizontal);
+        }
+
         private void UpdateSession()
         {
             if (IsDisposed || !IsHandleCreated)
@@ -86,9 +95,9 @@ namespace ChuuongTrinhQuanLyKhachSan
         {
             var account = HotelSession.CurrentAccount;
             sessionLabel.Text = account == null ? "Chưa có phiên làm việc" : "Đang làm việc · " + account.DisplayName;
-            btnEmployee.Enabled = account != null && account.IsAdmin;
-            btnAccounts.Visible = account?.IsAdmin == true;
-            if (employeesControl.Visible && (account == null || !account.IsAdmin))
+            bool isAdmin = account?.IsAdmin == true;
+            btnEmployee.Visible = btnAccounts.Visible = isAdmin;
+            if (btnEmployee.Checked && !isAdmin)
                 btnOverview.PerformClick();
             Text = "HotelDesk | " + (account?.DisplayName ?? "Không gian lễ tân");
         }
@@ -98,8 +107,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             panel2.SuspendLayout();
             foreach (Control page in panel2.Controls)
                 page.Visible = page == selected;
-            panel2.AutoScrollPosition = Point.Empty;
-            selected.Dock = DockStyle.Fill;
+            panel2.AutoScrollMinSize = selected.MinimumSize + panel2.Padding.Size;
             selected.BringToFront();
             foreach (var button in new[]
             {
@@ -114,6 +122,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             pageTitle.Text = title;
             pageDescription.Text = description;
             panel2.ResumeLayout(true);
+            panel2.AutoScrollPosition = Point.Empty;
         }
 
         private void DashboardForm_Load(object sender, EventArgs e)
@@ -148,6 +157,7 @@ namespace ChuuongTrinhQuanLyKhachSan
 
         private void btnEmployee_Click(object sender, EventArgs e)
         {
+            if (HotelSession.CurrentAccount?.IsAdmin != true) return;
             ShowPage(employeesControl, btnEmployee, "Nhân viên", "Quản lý hồ sơ nhân viên. Tài khoản đăng nhập được cấp tại Supabase Auth.");
         }
 
@@ -157,27 +167,9 @@ namespace ChuuongTrinhQuanLyKhachSan
             using (var dialog = new QuanLyTaiKhoanForm()) dialog.ShowDialog(this);
         }
 
-        public bool LoggedOut { get; private set; }
-
         private async void btnLogout_Click(object sender, EventArgs e)
         {
-            Enabled = false;
-            try
-            {
-                await HotelSession.LogoutAsync();
-            }
-            catch (Exception)
-            {
-                // LogoutAsync clears the local session even if revoking it fails.
-                if (!IsDisposed)
-                    MessageBox.Show(this, "Đã đăng xuất trên máy. Không thể kết nối để kết thúc phiên trên Supabase.",
-                        "Đăng xuất", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            finally
-            {
-                LoggedOut = true;
-                if (!IsDisposed) Close();
-            }
+            await LoginForm.DangXuatAsync(this);
         }
     }
 }

@@ -11,6 +11,11 @@ namespace HotelData
             return HotelSession.SendAsync<List<Room>>(HttpMethod.Post, "rest/v1/rpc/hotel_get_rooms", new { });
         }
 
+        public static Task<List<Room>> GetRoomCatalogAsync()
+        {
+            return HotelSession.SendAsync<List<Room>>(HttpMethod.Post, "rest/v1/rpc/khach_hang_xem_danh_muc_phong", new { });
+        }
+
         public static async Task<Room> AddRoomAsync(Room room)
         {
             if (HotelSession.CurrentAccount?.IsAdmin != true)

@@ -89,9 +89,8 @@ Mã SQLSTATE có thể được đọc từ trường `code` trong phản hồi 
 - `StaffAccount.LaNhanVien`: admin hoặc lễ tân.
 - `StaffAccount.LaKhachHang`: khách hàng.
 
-`HotelSession.LoginAsync` nhận được phiên khách. Form đăng nhập hiện tại
-chưa có Dashboard khách, nên thông báo đang phát triển và xóa phiên cục bộ
-thay vì mở Dashboard nội bộ. Long thay nhánh này bằng giao diện khách khi có.
+Sau khi đăng nhập hoặc khôi phục phiên, admin và lễ tân mở Dashboard nội bộ.
+Khách hàng mở màn hình riêng để xem danh mục giá phòng và hồ sơ cá nhân.
 
 ## Triển khai và kiểm tra
 

@@ -49,7 +49,7 @@ Khi thêm tính năng: thêm model nếu cần → service gọi API → View hi
 
 - `admin`: quản lý phòng, khách, hồ sơ nhân viên và tạo thêm admin từ app. Mọi admin có quyền ngang nhau.
 - `receptionist`: xem phòng, nhận/trả phòng và khách hàng; sau migration 004 chỉ admin được thêm phòng.
-- `customer`: sau migration 004 được xem danh mục giá phòng và hồ sơ của chính mình. Giao diện khách đang phát triển, chưa mở Dashboard nhân viên cho khách.
+- `customer`: mở màn hình khách hàng riêng để xem danh mục giá phòng sau migration 004 và quản lý hồ sơ cá nhân.
 - Sau migration 005, người có email đã xác nhận được khởi tạo hồ sơ khách của chính mình; tài khoản `is_active = false` vẫn bị chặn.
 - Hồ sơ nhân sự tách khỏi tài khoản Auth; không có cột mật khẩu trong bảng nhân viên.
 - Nhận phòng khóa bản ghi phòng và có chỉ mục chống hai lượt lưu trú đang hoạt động trên một phòng. Trả phòng kiểm tra ngày trong cùng giao dịch.

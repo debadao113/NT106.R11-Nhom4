@@ -75,8 +75,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             {
                 if (!ghiNhoDangNhap.Checked) HotelSession.DatGhiNhoDangNhap(false);
                 await HotelSession.LoginAsync(txtUsername.Text.Trim(), txtPassword.Text);
-                if (HotelSession.CurrentAccount.LaNhanVien)
-                    HotelSession.DatGhiNhoDangNhap(ghiNhoDangNhap.Checked);
+                HotelSession.DatGhiNhoDangNhap(ghiNhoDangNhap.Checked);
                 await MoManHinhSauDangNhapAsync();
             }
             catch (Exception ex)
@@ -97,25 +96,45 @@ namespace ChuuongTrinhQuanLyKhachSan
 
         private async Task MoManHinhSauDangNhapAsync()
         {
-            if (HotelSession.CurrentAccount?.LaNhanVien != true)
+            var taiKhoan = HotelSession.CurrentAccount;
+            if (IsDisposed || taiKhoan == null || (!taiKhoan.LaNhanVien && !taiKhoan.LaKhachHang))
             {
                 await HotelSession.LogoutAsync(false);
-                throw new InvalidOperationException("Tài khoản khách đã xác thực. Giao diện khách hàng đang được phát triển.");
+                if (!IsDisposed)
+                    throw new InvalidOperationException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+                return;
             }
-            if (IsDisposed) { await HotelSession.LogoutAsync(false); return; }
             labelError.Visible = false;
             txtPassword.Clear();
-            var dashboard = new DashboardForm();
-            dashboard.FormClosed += delegate
+            Form manHinh = taiKhoan.LaKhachHang ? (Form)new KhachHangForm() : new DashboardForm();
+            manHinh.FormClosed += delegate
             {
-                if (dashboard.LoggedOut) { Show(); txtPassword.Focus(); }
+                if (HotelSession.CurrentAccount == null) { Show(); txtPassword.Focus(); }
                 else Close();
-                dashboard.Dispose();
             };
             Hide();
-            dashboard.Show();
+            manHinh.Show();
             if (!string.IsNullOrEmpty(HotelSession.CanhBaoLuuPhien))
-                MessageBox.Show(dashboard, HotelSession.CanhBaoLuuPhien, "Ghi nhớ đăng nhập", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(manHinh, HotelSession.CanhBaoLuuPhien, "Ghi nhớ đăng nhập", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        internal static async Task DangXuatAsync(Form manHinh)
+        {
+            manHinh.Enabled = false;
+            try
+            {
+                await HotelSession.LogoutAsync();
+            }
+            catch (Exception)
+            {
+                if (!manHinh.IsDisposed)
+                    MessageBox.Show(manHinh, "Đã đăng xuất trên máy. Không thể kết nối để kết thúc phiên trên Supabase.",
+                        "Đăng xuất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            finally
+            {
+                if (!manHinh.IsDisposed) manHinh.Close();
+            }
         }
 
         private void DatTrangThaiCho(bool cho)

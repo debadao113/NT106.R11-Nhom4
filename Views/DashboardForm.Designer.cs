@@ -54,7 +54,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             this.AutoScaleMode = AutoScaleMode.Font;
             this.Name = "DashboardForm";
             this.Text = "HotelDesk | Không gian lễ tân";
-            this.MinimumSize = new Size(980,700);
+            this.MinimumSize = new Size(840,560);
             this.StartPosition = FormStartPosition.CenterScreen;
             shellLayout.Name = "shellLayout";
             shellLayout.Dock = DockStyle.Fill;
@@ -319,7 +319,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             btnAccounts.Dock = DockStyle.None;
             btnAccounts.Margin = new Padding(0);
             navigation.Controls.Add(btnAccounts);
-            btnAccounts.Text = "Tài khoản admin";
+            btnAccounts.Text = "Tài khoản";
             btnAccounts.Font = new Font("Segoe UI",9.5F,FontStyle.Bold);
             btnAccounts.BorderRadius = 7;
             btnAccounts.Cursor = Cursors.Hand;
