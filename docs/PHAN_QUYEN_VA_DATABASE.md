@@ -36,8 +36,10 @@ Không có profile hoặc `is_active=false`: không được dùng các API nêu
 Người chưa đăng nhập không được gọi hai RPC mới.
 Admin của ứng dụng không phải quyền quản trị Supabase Dashboard.
 
-Các API sửa/xóa phòng, cập nhật nhân viên và quản lý trạng thái tài khoản
-sẽ được bổ sung ở bước tiếp theo; bảng này không có nghĩa chúng đã tồn tại.
+Migration 006 bổ sung quyền sửa và xóa phòng cho admin. Admin và lễ tân có thể
+cập nhật trạng thái dọn khi phòng không có khách qua `hotel_set_room_cleaning`.
+Trả phòng đặt trạng thái **Cần dọn**, còn phòng có lịch sử lưu trú được bảo vệ
+khỏi thao tác xóa bởi khóa ngoại.
 
 ## Tổ chức dữ liệu
 
@@ -94,9 +96,8 @@ Khách hàng mở màn hình riêng để xem danh mục giá phòng và hồ s�
 
 ## Triển khai và kiểm tra
 
-Project mới chạy 001 → 003 → 004 → 005. Project nhóm đã triển khai 004 chỉ cần
-chạy 005 cho các chức năng tài khoản mới. Không chạy lại 003 sau 004 vì constraint
-cũ chỉ chấp nhận admin/lễ tân.
+Project mới chạy 001 → 003 → 004 → 005 → 006. Project nhóm chỉ chạy các migration
+còn thiếu theo thứ tự. Migration 006 dùng cho tính năng quản lý phòng.
 
 Kiểm tra thủ công bằng ba vai trò: admin thêm phòng; lễ tân xem/nhận/trả phòng;
 khách chỉ đọc danh mục và hồ sơ mình. Tài khoản khóa phải bị chặn; mọi client

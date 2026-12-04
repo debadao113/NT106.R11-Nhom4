@@ -36,10 +36,10 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtRoomNo = new Guna2TextBox();
             txtRoomTypeField = new TableLayoutPanel();
             txtRoomTypeCaption = new Label();
-            txtRoomType = new Guna2ComboBox();
+            txtRoomType = new Guna2TextBox();
             txtBedField = new TableLayoutPanel();
             txtBedCaption = new Label();
-            txtBed = new Guna2ComboBox();
+            txtBed = new Guna2TextBox();
             txtPriceField = new TableLayoutPanel();
             txtPriceCaption = new Label();
             txtPrice = new Guna2TextBox();
@@ -225,7 +225,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             newRoomCardHint.Margin = new Padding(0);
             newRoomCardHint.BackColor = Color.Transparent;
             newRoomCardLayout.Controls.Add(newRoomCardHint,0,1);
-            newRoomCardHint.Text = "Bổ sung phòng vào danh mục khách sạn.";
+            newRoomCardHint.Text = "Số phòng, loại, giường và giá mỗi đêm.";
             newRoomCardHint.Font = new Font("Segoe UI",9F,FontStyle.Regular);
             newRoomCardHint.ForeColor = Color.FromArgb(100,105,110);
             newRoomCardHint.TextAlign = ContentAlignment.MiddleLeft;
@@ -277,7 +277,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtRoomNo.ForeColor = Color.FromArgb(24,24,24);
             txtRoomNo.Font = new Font("Segoe UI",10F);
             txtRoomNo.PlaceholderText = "Ví dụ: 101";
-            txtRoomNo.MaxLength = 250;
+            txtRoomNo.MaxLength = 50;
             txtRoomNo.FocusedState.BorderColor = Color.FromArgb(0,120,212);
             txtRoomTypeField.Name = "txtRoomTypeField";
             txtRoomTypeField.Dock = DockStyle.Fill;
@@ -310,11 +310,8 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtRoomType.FillColor = Color.White;
             txtRoomType.ForeColor = Color.FromArgb(24,24,24);
             txtRoomType.Font = new Font("Segoe UI",10F);
-            txtRoomType.DrawMode = DrawMode.OwnerDrawFixed;
-            txtRoomType.DropDownStyle = ComboBoxStyle.DropDownList;
-            txtRoomType.ItemHeight = 32;
-            txtRoomType.FocusedColor = Color.FromArgb(0,120,212);
-            txtRoomType.Items.AddRange(new object[] {"Ac","Non-Ac"});
+            txtRoomType.MaxLength = 100;
+            txtRoomType.PlaceholderText = "Ví dụ: Ac, Deluxe";
             txtBedField.Name = "txtBedField";
             txtBedField.Dock = DockStyle.Fill;
             txtBedField.Margin = new Padding(0);
@@ -346,11 +343,8 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtBed.FillColor = Color.White;
             txtBed.ForeColor = Color.FromArgb(24,24,24);
             txtBed.Font = new Font("Segoe UI",10F);
-            txtBed.DrawMode = DrawMode.OwnerDrawFixed;
-            txtBed.DropDownStyle = ComboBoxStyle.DropDownList;
-            txtBed.ItemHeight = 32;
-            txtBed.FocusedColor = Color.FromArgb(0,120,212);
-            txtBed.Items.AddRange(new object[] {"Single","Double","Triple"});
+            txtBed.MaxLength = 100;
+            txtBed.PlaceholderText = "Ví dụ: Single, Double";
             txtPriceField.Name = "txtPriceField";
             txtPriceField.Dock = DockStyle.Fill;
             txtPriceField.Margin = new Padding(0);
@@ -383,7 +377,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtPrice.ForeColor = Color.FromArgb(24,24,24);
             txtPrice.Font = new Font("Segoe UI",10F);
             txtPrice.PlaceholderText = "Ví dụ: 500000";
-            txtPrice.MaxLength = 250;
+            txtPrice.MaxLength = 19;
             txtPrice.FocusedState.BorderColor = Color.FromArgb(0,120,212);
             btnAddRoom.Name = "btnAddRoom";
             btnAddRoom.Dock = DockStyle.Fill;
@@ -410,8 +404,6 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             roomTip.ForeColor = Color.FromArgb(100,105,110);
             roomTip.TextAlign = ContentAlignment.MiddleLeft;
             roomTip.AutoEllipsis = true;
-            this.Leave += RoomsControl_Leave;
-            this.Enter += RoomsControl_Enter;
             ResumeLayout(false);
             PerformLayout();
         }
@@ -437,10 +429,10 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
         private Guna2TextBox txtRoomNo;
         private TableLayoutPanel txtRoomTypeField;
         private Label txtRoomTypeCaption;
-        private Guna2ComboBox txtRoomType;
+        private Guna2TextBox txtRoomType;
         private TableLayoutPanel txtBedField;
         private Label txtBedCaption;
-        private Guna2ComboBox txtBed;
+        private Guna2TextBox txtBed;
         private TableLayoutPanel txtPriceField;
         private Label txtPriceCaption;
         private Guna2TextBox txtPrice;

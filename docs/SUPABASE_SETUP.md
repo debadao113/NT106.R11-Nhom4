@@ -13,7 +13,7 @@
 
 1. Mở https://supabase.com/dashboard và tạo project trong tài khoản của nhóm.
 2. Chọn gói Free nếu phù hợp; tự đặt và giữ mật khẩu database. Không đưa mật khẩu vào mã nguồn.
-3. Project mới chạy migration 001 → 003 → 004 → `005_xac_thuc_va_tai_khoan.sql`. Project nhóm đã có 001/003/004 chỉ chạy 005. Không chạy lại migration cũ. Xem [phân quyền](PHAN_QUYEN_VA_DATABASE.md) và [xác thực/tài khoản](XAC_THUC_VA_TAI_KHOAN.md).
+3. Project mới chạy migration 001 → 003 → 004 → 005 → `006_quan_ly_phong.sql`. Với project đang dùng, chỉ chạy các migration còn thiếu theo thứ tự. Xem [phân quyền](PHAN_QUYEN_VA_DATABASE.md) và [xác thực/tài khoản](XAC_THUC_VA_TAI_KHOAN.md).
 4. Lấy Project URL và publishable key tại phần API của project. Có thể dùng anon key cũ; không dùng `service_role` hoặc secret key.
 
 Project URL và public key xác định project, không cấp quyền quản trị. Quyền đọc/ghi được kiểm soát bởi JWT của người đăng nhập, RLS và các hàm nghiệp vụ.

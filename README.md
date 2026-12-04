@@ -48,12 +48,12 @@ Khi thêm tính năng: thêm model nếu cần → service gọi API → View hi
 ## Chức năng và quyền
 
 - `admin`: quản lý phòng, khách, hồ sơ nhân viên và tạo thêm admin từ app. Mọi admin có quyền ngang nhau.
-- `receptionist`: xem phòng, nhận/trả phòng và khách hàng; sau migration 004 chỉ admin được thêm phòng.
+- `receptionist`: xem phòng, cập nhật trạng thái dọn, nhận/trả phòng và xem khách hàng. Thêm, sửa, xóa phòng thuộc quyền admin.
 - `customer`: mở màn hình khách hàng riêng để xem danh mục giá phòng sau migration 004 và quản lý hồ sơ cá nhân.
 - Sau migration 005, người có email đã xác nhận được khởi tạo hồ sơ khách của chính mình; tài khoản `is_active = false` vẫn bị chặn.
 - Hồ sơ nhân sự tách khỏi tài khoản Auth; không có cột mật khẩu trong bảng nhân viên.
 - Nhận phòng khóa bản ghi phòng và có chỉ mục chống hai lượt lưu trú đang hoạt động trên một phòng. Trả phòng kiểm tra ngày trong cùng giao dịch.
-- Giá lưu trú được chụp tại lúc nhận phòng. Trạng thái phòng được tính từ lượt lưu trú, không lưu hai cột dễ lệch nhau.
+- Giá lưu trú được chụp tại lúc nhận phòng. Trả phòng chuyển phòng sang **Cần dọn**. Sau khi đánh dấu **Đã dọn**, phòng có thể nhận khách tiếp. Phòng có lịch sử lưu trú được giữ lại trong danh mục.
 - Số điện thoại là chuỗi để giữ số 0 đầu.
 - Màn hình đang mở cập nhật mỗi 15 giây; thay đổi trong cùng app cập nhật ngay qua sự kiện. Đây là polling, chưa dùng Realtime WebSocket.
 - Thao tác ghi không được tự retry khi lỗi mạng. Tải lại và kiểm tra kết quả trước khi gửi lại.
@@ -61,8 +61,8 @@ Khi thêm tính năng: thêm model nếu cần → service gọi API → View hi
 Xem [tạo admin từ app](docs/ADMIN_ACCOUNTS.md).
 
 Xem [database, phân quyền ba vai trò và API mới](docs/PHAN_QUYEN_VA_DATABASE.md).
-Project nhóm đã triển khai migration 004. Migration mới cần triển khai riêng là
-`005_xac_thuc_va_tai_khoan.sql`; không tự áp dụng khi build app.
+Project nhóm đã triển khai migration 004. Áp dụng các migration còn thiếu theo thứ tự,
+gồm `005_xac_thuc_va_tai_khoan.sql` và `006_quan_ly_phong.sql`. Build app không tự áp dụng migration.
 
 ## Xác thực và quản lý tài khoản
 

@@ -20,6 +20,8 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             cloud = new CloudScreen(this, "ROOMS_CHANGED", LoadRoomsAsync, () =>
             {
                 rooms.Clear();
+                txtBed.Items.Clear();
+                txtRoom.Items.Clear();
                 txtRoomNo.Items.Clear();
                 txtPrice.Clear();
             });
@@ -30,16 +32,28 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             var result = await RoomService.GetRoomsAsync();
             if (IsDisposed || HotelSession.CurrentAccount == null)
                 return;
+            string selected = txtRoomNo.Text;
             rooms = result;
-            FillRooms();
+            FillChoices(txtBed, rooms.Select(room => room.Bed));
+            FillChoices(txtRoom, rooms.Select(room => room.Type));
+            FillRooms(selected);
         }
 
-        private void FillRooms()
+        private static void FillChoices(ComboBox filter, IEnumerable<string> values)
         {
-            var selected = txtRoomNo.Text;
+            var items = values.Distinct().OrderBy(value => value).ToArray();
+            if (filter.Items.Cast<string>().SequenceEqual(items)) return;
+            var selected = filter.SelectedItem;
+            filter.Items.Clear();
+            filter.Items.AddRange(items);
+            filter.SelectedItem = selected;
+        }
+
+        private void FillRooms(string selected)
+        {
             txtRoomNo.Items.Clear();
             txtPrice.Clear();
-            foreach (var room in rooms.Where(r => r.Bed == txtBed.Text && r.Type == txtRoom.Text && !r.IsOccupied))
+            foreach (var room in rooms.Where(r => r.Bed == txtBed.Text && r.Type == txtRoom.Text && !r.IsOccupied && !r.NeedsCleaning))
                 txtRoomNo.Items.Add(room.Number);
             if (txtRoomNo.Items.Contains(selected))
                 txtRoomNo.SelectedItem = selected;
@@ -50,17 +64,9 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             await cloud.RefreshAsync();
         }
 
-        private void txtBed_SelectedIndexChanged(object sender, EventArgs e)
+        private void RoomFilterChanged(object sender, EventArgs e)
         {
-            txtRoom.SelectedIndex = -1;
-            FillRooms();
-        }
-
-        private async void txtRoom_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            FillRooms();
-            if (cloud != null)
-                await cloud.RefreshAsync();
+            FillRooms(txtRoomNo.Text);
         }
 
         private void txtRoomNo_SelectedIndexChanged(object sender, EventArgs e)
@@ -73,7 +79,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
         {
             long mobile;
             var room = rooms.FirstOrDefault(r => r.Number == txtRoomNo.Text);
-            if (room == null || !long.TryParse(txtContact.Text, out mobile) || mobile <= 0)
+            if (room == null || room.IsOccupied || room.NeedsCleaning || !long.TryParse(txtContact.Text, out mobile) || mobile <= 0)
             {
                 MessageBox.Show("Chọn phòng trống và nhập số điện thoại hợp lệ.");
                 return;

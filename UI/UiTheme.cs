@@ -154,6 +154,7 @@ namespace ChuuongTrinhQuanLyKhachSan.UI
                 { "RoomType", "Loại phòng" },
                 { "Price", "Giá / đêm" },
                 { "IsOccupied", "Trạng thái" },
+                { "RoomStatus", "Trạng thái" },
                 { "Name", "Họ tên" },
                 { "Phone", "Điện thoại" },
                 { "Nationality", "Quốc tịch" },

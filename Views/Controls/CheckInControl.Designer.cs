@@ -539,7 +539,6 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtBed.DropDownStyle = ComboBoxStyle.DropDownList;
             txtBed.ItemHeight = 32;
             txtBed.FocusedColor = Color.FromArgb(0,120,212);
-            txtBed.Items.AddRange(new object[] {"Single","Double","Triple"});
             txtRoomField.Name = "txtRoomField";
             txtRoomField.Dock = DockStyle.Fill;
             txtRoomField.Margin = new Padding(0);
@@ -575,7 +574,6 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtRoom.DropDownStyle = ComboBoxStyle.DropDownList;
             txtRoom.ItemHeight = 32;
             txtRoom.FocusedColor = Color.FromArgb(0,120,212);
-            txtRoom.Items.AddRange(new object[] {"Ac","Non-Ac"});
             txtRoomNoField.Name = "txtRoomNoField";
             txtRoomNoField.Dock = DockStyle.Fill;
             txtRoomNoField.Margin = new Padding(0);
@@ -660,8 +658,8 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             btnAlloteRoom.BorderThickness = 0;
             btnAlloteRoom.Height = 44;
             btnAlloteRoom.HoverState.FillColor = Color.FromArgb(0,103,184);
-            txtBed.SelectedIndexChanged += txtBed_SelectedIndexChanged;
-            txtRoom.SelectedIndexChanged += txtRoom_SelectedIndexChanged;
+            txtBed.SelectedIndexChanged += RoomFilterChanged;
+            txtRoom.SelectedIndexChanged += RoomFilterChanged;
             txtRoomNo.SelectedIndexChanged += txtRoomNo_SelectedIndexChanged;
             btnAlloteRoom.Click += btnAlloteRoom_Click;
             this.Leave += CheckInControl_Leave;

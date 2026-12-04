@@ -32,7 +32,7 @@ namespace ChuuongTrinhQuanLyKhachSan.UI
                 metrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
             root.Controls.Add(metrics, 0, 0);
             totalValue = Metric(metrics, 0, "Tổng số phòng", "Trong danh mục", UiTheme.Ink, "TotalRooms");
-            availableValue = Metric(metrics, 1, "Phòng trống", "Sẵn sàng đón khách", Color.FromArgb(0, 120, 212), "AvailableRooms");
+            availableValue = Metric(metrics, 1, "Phòng sẵn sàng", "Có thể nhận khách", Color.FromArgb(0, 120, 212), "AvailableRooms");
             occupiedValue = Metric(metrics, 2, "Phòng có khách", "Đang được sử dụng", Color.FromArgb(24, 24, 24), "OccupiedRooms");
             occupancyValue = Metric(metrics, 3, "Công suất phòng", "Theo tình trạng hiện tại", UiTheme.Primary, "OccupancyRate");
             var content = CreateLayout(2, 1);
@@ -180,8 +180,8 @@ namespace ChuuongTrinhQuanLyKhachSan.UI
             var rooms = await RoomService.GetRoomsAsync();
             if (IsDisposed || HotelSession.CurrentAccount == null)
                 return;
-            int available = rooms.Count(room => !room.IsOccupied);
-            int used = rooms.Count - available;
+            int available = rooms.Count(room => !room.IsOccupied && !room.NeedsCleaning);
+            int used = rooms.Count(room => room.IsOccupied);
             totalValue.Text = rooms.Count.ToString();
             availableValue.Text = available.ToString();
             occupiedValue.Text = used.ToString();
