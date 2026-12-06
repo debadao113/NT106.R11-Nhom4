@@ -35,7 +35,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtGenderCaption = new Label();
             txtGender = new Guna2ComboBox();
             txtDobField = new TableLayoutPanel();
-            txtDobCaption = new Label();
+            txtDobCaption = new CheckBox();
             txtDob = new Guna2DateTimePicker();
             txtIDProofField = new TableLayoutPanel();
             txtIDProofCaption = new Label();
@@ -145,7 +145,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             guestCardHint.Margin = new Padding(0);
             guestCardHint.BackColor = Color.Transparent;
             guestCardLayout.Controls.Add(guestCardHint,0,1);
-            guestCardHint.Text = "Điền thông tin của khách nhận phòng.";
+            guestCardHint.Text = "* Bắt buộc: họ tên, số điện thoại và giấy tờ tùy thân.";
             guestCardHint.Font = new Font("Segoe UI",9F,FontStyle.Regular);
             guestCardHint.ForeColor = Color.FromArgb(100,105,110);
             guestCardHint.TextAlign = ContentAlignment.MiddleLeft;
@@ -184,7 +184,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtNameCaption.Margin = new Padding(0);
             txtNameCaption.BackColor = Color.Transparent;
             txtNameField.Controls.Add(txtNameCaption,0,0);
-            txtNameCaption.Text = "Họ và tên";
+            txtNameCaption.Text = "Họ và tên *";
             txtNameCaption.Font = new Font("Segoe UI",9F,FontStyle.Regular);
             txtNameCaption.ForeColor = Color.FromArgb(100,105,110);
             txtNameCaption.TextAlign = ContentAlignment.MiddleLeft;
@@ -199,7 +199,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtName.ForeColor = Color.FromArgb(24,24,24);
             txtName.Font = new Font("Segoe UI",10F);
             txtName.PlaceholderText = "Họ tên khách hàng";
-            txtName.MaxLength = 250;
+            txtName.MaxLength = 150;
             txtName.FocusedState.BorderColor = Color.FromArgb(0,120,212);
             txtContactField.Name = "txtContactField";
             txtContactField.Dock = DockStyle.Fill;
@@ -218,7 +218,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtContactCaption.Margin = new Padding(0);
             txtContactCaption.BackColor = Color.Transparent;
             txtContactField.Controls.Add(txtContactCaption,0,0);
-            txtContactCaption.Text = "Số điện thoại";
+            txtContactCaption.Text = "Số điện thoại *";
             txtContactCaption.Font = new Font("Segoe UI",9F,FontStyle.Regular);
             txtContactCaption.ForeColor = Color.FromArgb(100,105,110);
             txtContactCaption.TextAlign = ContentAlignment.MiddleLeft;
@@ -233,7 +233,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtContact.ForeColor = Color.FromArgb(24,24,24);
             txtContact.Font = new Font("Segoe UI",10F);
             txtContact.PlaceholderText = "Số điện thoại liên hệ";
-            txtContact.MaxLength = 250;
+            txtContact.MaxLength = 21;
             txtContact.FocusedState.BorderColor = Color.FromArgb(0,120,212);
             txtNationalityField.Name = "txtNationalityField";
             txtNationalityField.Dock = DockStyle.Fill;
@@ -322,7 +322,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtDobCaption.Margin = new Padding(0);
             txtDobCaption.BackColor = Color.Transparent;
             txtDobField.Controls.Add(txtDobCaption,0,0);
-            txtDobCaption.Text = "Ngày sinh";
+            txtDobCaption.Text = "Ngày sinh (nếu có)";
             txtDobCaption.Font = new Font("Segoe UI",9F,FontStyle.Regular);
             txtDobCaption.ForeColor = Color.FromArgb(100,105,110);
             txtDobCaption.TextAlign = ContentAlignment.MiddleLeft;
@@ -358,7 +358,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtIDProofCaption.Margin = new Padding(0);
             txtIDProofCaption.BackColor = Color.Transparent;
             txtIDProofField.Controls.Add(txtIDProofCaption,0,0);
-            txtIDProofCaption.Text = "CCCD / Hộ chiếu";
+            txtIDProofCaption.Text = "CCCD / Hộ chiếu *";
             txtIDProofCaption.Font = new Font("Segoe UI",9F,FontStyle.Regular);
             txtIDProofCaption.ForeColor = Color.FromArgb(100,105,110);
             txtIDProofCaption.TextAlign = ContentAlignment.MiddleLeft;
@@ -373,7 +373,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtIDProof.ForeColor = Color.FromArgb(24,24,24);
             txtIDProof.Font = new Font("Segoe UI",10F);
             txtIDProof.PlaceholderText = "Số giấy tờ tùy thân";
-            txtIDProof.MaxLength = 250;
+            txtIDProof.MaxLength = 100;
             txtIDProof.FocusedState.BorderColor = Color.FromArgb(0,120,212);
             txtAddressField.Name = "txtAddressField";
             txtAddressField.Dock = DockStyle.Fill;
@@ -648,7 +648,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             btnAlloteRoom.Dock = DockStyle.Fill;
             btnAlloteRoom.Margin = new Padding(0);
             stayFields.Controls.Add(btnAlloteRoom,0,5);
-            btnAlloteRoom.Text = "Xác nhận nhận phòng  →";
+            btnAlloteRoom.Text = "Kiểm tra và nhận phòng";
             btnAlloteRoom.Font = new Font("Segoe UI",9.5F,FontStyle.Bold);
             btnAlloteRoom.BorderRadius = 7;
             btnAlloteRoom.Cursor = Cursors.Hand;
@@ -662,7 +662,6 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtRoom.SelectedIndexChanged += RoomFilterChanged;
             txtRoomNo.SelectedIndexChanged += txtRoomNo_SelectedIndexChanged;
             btnAlloteRoom.Click += btnAlloteRoom_Click;
-            this.Leave += CheckInControl_Leave;
             ResumeLayout(false);
             PerformLayout();
         }
@@ -687,7 +686,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
         private Label txtGenderCaption;
         private Guna2ComboBox txtGender;
         private TableLayoutPanel txtDobField;
-        private Label txtDobCaption;
+        private CheckBox txtDobCaption;
         private Guna2DateTimePicker txtDob;
         private TableLayoutPanel txtIDProofField;
         private Label txtIDProofCaption;

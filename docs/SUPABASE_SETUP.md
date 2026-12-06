@@ -13,10 +13,29 @@
 
 1. Mở https://supabase.com/dashboard và tạo project trong tài khoản của nhóm.
 2. Chọn gói Free nếu phù hợp; tự đặt và giữ mật khẩu database. Không đưa mật khẩu vào mã nguồn.
-3. Project mới chạy migration 001 → 003 → 004 → 005 → `006_quan_ly_phong.sql`. Với project đang dùng, chỉ chạy các migration còn thiếu theo thứ tự. Xem [phân quyền](PHAN_QUYEN_VA_DATABASE.md) và [xác thực/tài khoản](XAC_THUC_VA_TAI_KHOAN.md).
+3. Project mới chạy migration 001 → 003 → 004 → 005 → 006 → `007_nhan_phong.sql`. Với project đang dùng, chỉ chạy các migration còn thiếu theo thứ tự. Xem [phân quyền](PHAN_QUYEN_VA_DATABASE.md) và [xác thực/tài khoản](XAC_THUC_VA_TAI_KHOAN.md).
 4. Lấy Project URL và publishable key tại phần API của project. Có thể dùng anon key cũ; không dùng `service_role` hoặc secret key.
 
 Project URL và public key xác định project, không cấp quyền quản trị. Quyền đọc/ghi được kiểm soát bởi JWT của người đăng nhập, RLS và các hàm nghiệp vụ.
+
+### Chạy thử Nhận phòng
+
+Trên project thử nghiệm đã áp dụng migration 007, chạy đoạn SQL sau bằng SQL Editor để tạo một phòng và đơn mẫu. Nếu đã dùng mã mẫu, chọn mã đơn và số phòng khác.
+
+```sql
+with demo_room as (
+    insert into public.rooms(number, room_type, bed, price)
+    values ('DEMO-701', 'Deluxe', 'Double', 450000)
+    returning id
+), hotel_day as (
+    select (now() at time zone 'Asia/Ho_Chi_Minh')::date as today
+)
+insert into public.room_bookings(code, room_id, guest_name, phone, arrival_date, departure_date)
+select 'DEMO-701', id, 'Khách mẫu', '0900000001', today, today + 1
+from demo_room cross join hotel_day;
+```
+
+Đăng nhập bằng admin hoặc lễ tân, mở **Nhận phòng**, nhập `DEMO-701` và bấm **Tìm đơn**. Nhập giấy tờ mẫu, kiểm tra giá, xác nhận và ghi lại mã lưu trú. Tra lại mã đơn phải báo đơn đã nhận phòng. Để thử nhận tại quầy, chọn phòng sẵn sàng khác và nhập thông tin khách trực tiếp.
 
 ## 2. Tạo tài khoản đầu tiên
 

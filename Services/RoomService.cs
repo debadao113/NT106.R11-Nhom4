@@ -50,7 +50,7 @@ namespace HotelData
             }
             catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
             {
-                throw new InvalidOperationException("Không thể xóa phòng đã có lịch sử lưu trú.", ex);
+                throw new InvalidOperationException("Không thể xóa phòng đã có đơn đặt hoặc lịch sử lưu trú.", ex);
             }
             if (deleted.Count == 0)
                 throw new InvalidOperationException("Không tìm thấy phòng hoặc bạn chưa có quyền xóa.");

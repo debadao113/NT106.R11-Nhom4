@@ -13,6 +13,22 @@
         public string CheckIn { get; set; }
     }
 
+    internal sealed class CheckInRequest : CustomerRegistration
+    {
+        public string BookingCode { get; set; }
+        public long ExpectedPrice { get; set; }
+    }
+
+    internal sealed class CheckInBooking
+    {
+        public string Code { get; set; }
+        public int RoomId { get; set; }
+        public string Name { get; set; }
+        public string Phone { get; set; }
+        public string ArrivalDate { get; set; }
+        public string DepartureDate { get; set; }
+    }
+
     // One record represents one stay, including the room price at check-in.
     public sealed class CustomerRecord : CustomerRegistration
     {

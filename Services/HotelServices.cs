@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 
@@ -12,7 +13,20 @@ namespace HotelData
             return HotelSession.SendAsync<List<CustomerRecord>>(HttpMethod.Post, "rest/v1/rpc/hotel_get_customers", new { p_status = status, p_name = name });
         }
 
-        public static async Task<int> RegisterCustomerAsync(CustomerRegistration customer)
+        public static async Task<CheckInBooking> GetCheckInBookingAsync(string code)
+        {
+            try
+            {
+                return await HotelSession.SendAsync<CheckInBooking>(HttpMethod.Post, "rest/v1/rpc/hotel_get_check_in_booking",
+                    new { p_code = code }).ConfigureAwait(false);
+            }
+            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new InvalidOperationException("Supabase chưa có chức năng tra mã đặt phòng. Liên hệ người quản lý project để áp dụng migration 007.", ex);
+            }
+        }
+
+        public static async Task<int> RegisterCustomerAsync(CheckInRequest customer)
         {
             int id = await HotelSession.SendAsync<int>(HttpMethod.Post, "rest/v1/rpc/hotel_check_in", new { p_customer = customer }).ConfigureAwait(false);
             HotelSession.NotifyChanged("ROOMS_CHANGED");
