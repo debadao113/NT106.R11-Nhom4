@@ -63,6 +63,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             };
             dongHo.Start();
             taiDinhKy.Start();
+            HienGhiChu(null);
             CapNhatNut();
         }
 
@@ -73,6 +74,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         }
 
         private bool PhienHopLe => phienMo == HotelSession.PhienHienTai && HotelSession.CurrentAccount?.LaNhanVien == true;
+        private bool DaThanhToan => yeuCau?.TrangThai == "da_thanh_toan";
 
         private void DangLenGiaoDien(Action thaoTac)
         {
@@ -113,12 +115,15 @@ namespace ChuuongTrinhQuanLyKhachSan
                 do
                 {
                     canTaiLai = false;
-                    lblTrangThai.Text = yeuCau == null ? "Đang tạo yêu cầu thanh toán..." : "Đang kiểm tra yêu cầu...";
+                    if (DaThanhToan) lblKetNoi.Text = "Đang kiểm tra lại thông tin xác nhận...";
+                    else lblTrangThai.Text = yeuCau == null ? "Đang tạo yêu cầu thanh toán..." : "Đang kiểm tra yêu cầu...";
                     var ketQua = yeuCau == null
                         ? await DichVuThanhToan.TaoYeuCauAsync(maLuuTru, ngayTra, maYeuCau)
                         : await DichVuThanhToan.DocYeuCauAsync(yeuCau.Id);
                     if (IsDisposed || !PhienHopLe) return;
                     if (ketQua == null) throw new InvalidOperationException("Chưa nhận được thông tin yêu cầu thanh toán.");
+                    if (DaThanhToan && ketQua.TrangThai != "da_thanh_toan")
+                        throw new InvalidOperationException("Trạng thái máy chủ chưa nhất quán. Liên hệ quản trị viên để đối soát.");
                     yeuCau = ketQua;
                     HienYeuCau();
                 } while (canTaiLai && !IsDisposed && PhienHopLe);
@@ -127,7 +132,13 @@ namespace ChuuongTrinhQuanLyKhachSan
             {
                 if (IsDisposed || !PhienHopLe) return;
                 XoaAnhQr();
-                lblTrangThai.Text = ex.Message + " Bấm Tải lại để kiểm tra; thao tác thử lại giữ nguyên mã yêu cầu.";
+                if (DaThanhToan)
+                {
+                    // Lỗi tải lại không xóa bằng chứng thanh toán đã được server trả về.
+                    HienKetNoi();
+                    HienGhiChu("Chưa kiểm tra lại được. Thông tin xác nhận trước đó được giữ nguyên. " + ex.Message);
+                }
+                else lblTrangThai.Text = ex.Message + " Bấm Tải lại để kiểm tra; thao tác thử lại giữ nguyên mã yêu cầu.";
             }
             finally
             {
@@ -152,11 +163,33 @@ namespace ChuuongTrinhQuanLyKhachSan
             thoiGianDaQua.Restart();
             daHenDocHetHan = false;
             XoaAnhQr();
-            if (yeuCau.TrangThai == "cho_thanh_toan" && coDuLieuThoiGian && hetHanLuc > gioMayChu)
+            anhQr.Visible = !DaThanhToan;
+            txtXacNhan.Visible = DaThanhToan;
+            lblQr.Text = DaThanhToan ? "Thanh toán đã được xác nhận" : "Quét bằng ứng dụng ngân hàng";
+            if (DaThanhToan)
+            {
+                txtXacNhan.Text = "ĐÃ NHẬN TIỀN\r\n\r\n"
+                    + "Số tiền: " + UiTheme.Money(yeuCau.SoTien) + "\r\n\r\n"
+                    + "Ngân hàng ghi nhận lúc:\r\n" + DinhDangThoiGian(yeuCau.ThanhToanLuc) + "\r\n\r\n"
+                    + "Mã giao dịch:\r\n" + (string.IsNullOrWhiteSpace(yeuCau.MaGiaoDich) ? "Chưa có thông tin" : yeuCau.MaGiaoDich);
+                txtXacNhan.BringToFront();
+                dongHo.Stop();
+                taiDinhKy.Stop();
+                gomThongBao.Stop();
+                canTaiLai = false;
+            }
+            else if (yeuCau.TrangThai == "cho_thanh_toan" && coDuLieuThoiGian && hetHanLuc > gioMayChu)
+            {
+                anhQr.BringToFront();
                 anhQr.Image = TaoAnhQr.Tao(yeuCau.NoiDungQr);
+            }
             lblTrangThai.Text = yeuCau.TrangThai == "cho_thanh_toan"
-                ? "Đang chờ thanh toán. Quét QR chưa xác nhận đã trả tiền."
+                ? "Đang chờ nhận tiền. Ứng dụng sẽ cập nhật khi có xác nhận hợp lệ."
                 : TenTrangThai(yeuCau.TrangThai);
+            lblLuuY.Text = DaThanhToan
+                ? "Đã ghi nhận tiền phòng. Hoàn tất trả phòng và các khoản dịch vụ tại quầy."
+                : "Kiểm tra ngân hàng, số tài khoản, người nhận và số tiền trước khi xác nhận trên ứng dụng ngân hàng.";
+            HienGhiChu(yeuCau.GhiChuThanhToan);
             CapNhatDemNguoc();
             HienKetNoi();
         }
@@ -164,6 +197,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         private void CapNhatDemNguoc()
         {
             if (yeuCau == null) return;
+            if (DaThanhToan) { lblHetHan.Text = "Thông tin do máy chủ xác nhận."; return; }
             if (yeuCau.TrangThai != "cho_thanh_toan") { lblHetHan.Text = TenTrangThai(yeuCau.TrangThai); return; }
             if (!coDuLieuThoiGian) { XoaAnhQr(); lblHetHan.Text = "Chưa xác định được thời hạn. Hãy tải lại."; return; }
             var conLai = hetHanLuc - gioMayChu - thoiGianDaQua.Elapsed;
@@ -214,9 +248,29 @@ namespace ChuuongTrinhQuanLyKhachSan
             btnTaoMoi.Enabled = !dangTai && PhienHopLe && (yeuCau?.TrangThai == "het_han" || yeuCau?.TrangThai == "da_huy");
         }
 
-        private void HienKetNoi() { lblKetNoi.Text = HotelSession.RealtimeDaKetNoi ? "Đồng bộ trực tiếp · Kiểm tra lại mỗi 15 giây" : "Tự kiểm tra trạng thái mỗi 15 giây"; }
+        private void HienGhiChu(string ghiChu)
+        {
+            // Ghi chú thử nghiệm/sai số tiền không được đổi trạng thái thành đã thanh toán.
+            bool coGhiChu = !string.IsNullOrWhiteSpace(ghiChu);
+            lblGhiChu.Text = coGhiChu ? "Đối soát: " + ghiChu.Trim() : "";
+            lblGhiChu.Visible = coGhiChu;
+            boCuc.RowStyles[5].Height = coGhiChu ? 50F : 0F;
+        }
+
+        private void HienKetNoi()
+        {
+            lblKetNoi.Text = DaThanhToan ? "Đã lưu xác nhận trên máy chủ · Có thể đóng cửa sổ"
+                : HotelSession.RealtimeDaKetNoi ? "Đồng bộ trực tiếp · Kiểm tra lại mỗi 15 giây" : "Tự kiểm tra trạng thái mỗi 15 giây";
+        }
         private void XoaAnhQr() { var anhCu = anhQr.Image; anhQr.Image = null; anhCu?.Dispose(); }
         private static string DinhDangNgay(string ngay) { DateTime giaTri; return DateTime.TryParse(ngay, out giaTri) ? giaTri.ToString("dd/MM/yyyy") : ngay; }
+        private static string DinhDangThoiGian(string thoiGian)
+        {
+            DateTimeOffset giaTri;
+            return DateTimeOffset.TryParse(thoiGian, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out giaTri)
+                ? giaTri.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.GetCultureInfo("vi-VN")) + " (GMT+7)"
+                : "Chưa có thông tin";
+        }
         private static string TenTrangThai(string ma)
         {
             switch (ma)
