@@ -14,11 +14,19 @@ namespace ChuuongTrinhQuanLyKhachSan
         private List<StaffAccount> danhSach = new List<StaffAccount>();
         private AdminRegistration yeuCauDangTao;
         private bool dangThucHien;
+        private bool canTaiLai;
+        private bool daTaiDanhSach;
+        private readonly Timer gomThongBao = new Timer { Interval = 300 };
+        private readonly Timer doiSoat = new Timer { Interval = 15000 };
 
         public QuanLyTaiKhoanForm()
         {
             InitializeComponent();
-            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime) return;
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+            {
+                Disposed += delegate { gomThongBao.Dispose(); doiSoat.Dispose(); };
+                return;
+            }
             UiTheme.StyleGrid(bangTaiKhoan);
             bangTaiKhoan.AutoGenerateColumns = false;
             cboQuyen.SelectedIndex = 0;
@@ -36,13 +44,88 @@ namespace ChuuongTrinhQuanLyKhachSan
             FormClosing += delegate (object sender, FormClosingEventArgs e)
             {
                 // Tránh gửi lặp khi đóng rồi mở lại cửa sổ giữa một lần ghi.
-                if (dangThucHien) e.Cancel = true;
+                if (dangThucHien && CoQuyenQuanTri) e.Cancel = true;
             };
+            gomThongBao.Tick += async delegate { gomThongBao.Stop(); await TaiLaiAsync(); };
+            doiSoat.Tick += delegate { HenTaiLai(); };
+            HotelSession.DataChanged += DuLieuThayDoi;
+            HotelSession.RealtimeChanged += RealtimeThayDoi;
+            HotelSession.AuthenticationLost += KiemTraQuyen;
+            HotelSession.Authenticated += KiemTraQuyen;
+            Disposed += delegate
+            {
+                HotelSession.DataChanged -= DuLieuThayDoi;
+                HotelSession.RealtimeChanged -= RealtimeThayDoi;
+                HotelSession.AuthenticationLost -= KiemTraQuyen;
+                HotelSession.Authenticated -= KiemTraQuyen;
+                gomThongBao.Dispose();
+                doiSoat.Dispose();
+                XoaYeuCauDangTao();
+            };
+            doiSoat.Interval = HotelSession.RealtimeDaKetNoi ? 60000 : 15000;
+            doiSoat.Start();
             CapNhatNut();
         }
 
         private bool CoQuyenQuanTri => HotelSession.CurrentAccount?.IsAdmin == true;
         private StaffAccount TaiKhoanDangChon => bangTaiKhoan.CurrentRow?.DataBoundItem as StaffAccount;
+
+        private void DangLenGiaoDien(Action thaoTac)
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            try { BeginInvoke(new Action(() => { if (!IsDisposed) thaoTac(); })); }
+            catch (InvalidOperationException) { }
+        }
+
+        private void DuLieuThayDoi(string chuDe) { if (chuDe == "ACCOUNTS_CHANGED") HenTaiLai(); }
+        private void HenTaiLai()
+        {
+            DangLenGiaoDien(() =>
+            {
+                if (!Visible || !CoQuyenQuanTri) return;
+                canTaiLai = true;
+                if (!dangThucHien && !gomThongBao.Enabled) gomThongBao.Start();
+            });
+        }
+
+        private void RealtimeThayDoi()
+        {
+            DangLenGiaoDien(() =>
+            {
+                doiSoat.Interval = HotelSession.RealtimeDaKetNoi ? 60000 : 15000;
+                if (!dangThucHien && daTaiDanhSach) HienThongTinDanhSach();
+            });
+        }
+
+        private void HienThongTinDanhSach()
+        {
+            lblTrangThai.Text = "Đã tải " + danhSach.Count + " tài khoản · "
+                + (HotelSession.RealtimeDaKetNoi ? "Đồng bộ trực tiếp." : "Tự tải lại mỗi 15 giây khi chờ Realtime.");
+        }
+
+        private void KiemTraQuyen()
+        {
+            DangLenGiaoDien(() =>
+            {
+                if (CoQuyenQuanTri) { HenTaiLai(); return; }
+                danhSach.Clear();
+                daTaiDanhSach = false;
+                bangTaiKhoan.DataSource = null;
+                XoaYeuCauDangTao();
+                txtMatKhau.Clear();
+                txtXacNhan.Clear();
+                CapNhatNut();
+                Close();
+            });
+        }
+
+        private void KetThucThaoTac()
+        {
+            dangThucHien = false;
+            if (IsDisposed) return;
+            CapNhatNut();
+            if (canTaiLai && CoQuyenQuanTri && Visible && !gomThongBao.Enabled) gomThongBao.Start();
+        }
 
         private void XoaYeuCauDangTao()
         {
@@ -65,9 +148,19 @@ namespace ChuuongTrinhQuanLyKhachSan
 
         private async Task TaiDanhSachAsync()
         {
+            long phien = HotelSession.PhienHienTai;
             var ketQua = await AccountService.GetAccountsAsync();
             if (IsDisposed) return;
+            if (phien != HotelSession.PhienHienTai || !CoQuyenQuanTri)
+            {
+                danhSach.Clear();
+                daTaiDanhSach = false;
+                bangTaiKhoan.DataSource = null;
+                canTaiLai = CoQuyenQuanTri;
+                return;
+            }
             danhSach = ketQua ?? new List<StaffAccount>();
+            daTaiDanhSach = true;
             LocDanhSach();
         }
 
@@ -82,18 +175,20 @@ namespace ChuuongTrinhQuanLyKhachSan
 
         private async Task TaiLaiAsync()
         {
-            if (dangThucHien) return;
+            if (dangThucHien) { canTaiLai = true; return; }
             if (!CoQuyenQuanTri) { lblTrangThai.Text = "Chỉ admin được quản lý tài khoản."; CapNhatNut(); return; }
             dangThucHien = true;
+            canTaiLai = false;
+            gomThongBao.Stop();
             CapNhatNut();
             lblTrangThai.Text = "Đang tải tài khoản...";
             try
             {
                 await TaiDanhSachAsync();
-                if (!IsDisposed) lblTrangThai.Text = "Đã tải " + danhSach.Count + " tài khoản. Chọn một dòng để khóa hoặc mở khóa.";
+                if (!IsDisposed && CoQuyenQuanTri && daTaiDanhSach) HienThongTinDanhSach();
             }
             catch (Exception ex) { if (!IsDisposed) lblTrangThai.Text = ex.Message; }
-            finally { dangThucHien = false; if (!IsDisposed) CapNhatNut(); }
+            finally { KetThucThaoTac(); }
         }
 
         private async Task TaoTaiKhoanAsync()
@@ -116,10 +211,11 @@ namespace ChuuongTrinhQuanLyKhachSan
             dangThucHien = true;
             CapNhatNut();
             lblTrangThai.Text = "Đang tạo tài khoản...";
+            long phien = HotelSession.PhienHienTai;
             try
             {
                 await AccountService.TaoTaiKhoanAsync(yeuCauDangTao);
-                if (IsDisposed) return;
+                if (IsDisposed || phien != HotelSession.PhienHienTai || !CoQuyenQuanTri) return;
                 XoaYeuCauDangTao();
                 txtMatKhau.Clear();
                 txtXacNhan.Clear();
@@ -128,7 +224,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                 catch { if (!IsDisposed) lblTrangThai.Text += " Chưa tải được danh sách; bấm Tải lại để kiểm tra."; }
             }
             catch (Exception ex) { if (!IsDisposed) lblTrangThai.Text = ex.Message + " Nếu lỗi mạng, tải lại danh sách trước khi tạo lại."; }
-            finally { dangThucHien = false; if (!IsDisposed) CapNhatNut(); }
+            finally { KetThucThaoTac(); }
         }
 
         private async Task DatTrangThaiAsync(bool hoatDong)
@@ -147,16 +243,17 @@ namespace ChuuongTrinhQuanLyKhachSan
             dangThucHien = true;
             CapNhatNut();
             lblTrangThai.Text = "Đang cập nhật trạng thái...";
+            long phien = HotelSession.PhienHienTai;
             try
             {
                 await AccountService.DatTrangThaiTaiKhoanAsync(chon.UserId, hoatDong);
-                if (IsDisposed) return;
+                if (IsDisposed || phien != HotelSession.PhienHienTai || !CoQuyenQuanTri) return;
                 lblTrangThai.Text = "Đã " + hanhDong.ToLowerInvariant() + " tài khoản.";
                 try { await TaiDanhSachAsync(); }
                 catch { if (!IsDisposed) lblTrangThai.Text += " Bấm Tải lại để xem danh sách mới."; }
             }
             catch (Exception ex) { if (!IsDisposed) lblTrangThai.Text = ex.Message; }
-            finally { dangThucHien = false; if (!IsDisposed) CapNhatNut(); }
+            finally { KetThucThaoTac(); }
         }
 
         private void DinhDangTaiKhoan(object sender, DataGridViewCellFormattingEventArgs e)

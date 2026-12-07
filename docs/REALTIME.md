@@ -7,7 +7,7 @@ Khi một máy sửa dữ liệu, database gửi thông báo qua Supabase Realti
 1. Đăng nhập bằng Supabase Auth và đọc hồ sơ có quyền admin, lễ tân hoặc khách hàng.
 2. App mở WebSocket bảo mật, dùng access token để đăng ký các kênh riêng theo quyền.
 3. Sau thao tác thêm/sửa/xóa, trigger gửi sự kiện `du_lieu_thay_doi` trong cùng giao dịch. Giao dịch bị hủy không phát thông báo.
-4. Payload chỉ có tên chủ đề, ví dụ `{"chu_de":"ROOMS_CHANGED"}`. App không nhận tên khách, điện thoại, CCCD hoặc thông tin thanh toán trong Broadcast.
+4. Payload ứng dụng chỉ có tên chủ đề, ví dụ `{"chu_de":"ROOMS_CHANGED"}`; Supabase tự thêm `id` UUID kỹ thuật của thông báo. App không nhận tên khách, điện thoại, CCCD hoặc thông tin thanh toán trong Broadcast.
 5. Màn hình tải lại qua API; RLS và RPC tiếp tục kiểm tra quyền trên database. Realtime không thay thế các kiểm tra chống nhận trùng phòng.
 
 | Kênh riêng | Người được nhận | Chủ đề |
@@ -31,7 +31,9 @@ Supabase quản lý và đã bật RLS trên `realtime.messages`. Không thêm l
 
 Thông báo là tín hiệu tải lại, không phải lịch sử thay đổi đảm bảo lưu đủ cho từng máy. Khi mất mạng, app thử kết nối lại và tiếp tục tải theo chu kỳ; khi kết nối lại phải tải lại dữ liệu để bù thông báo đã lỡ. Các sự kiện liên tiếp được gom để tránh gọi API quá nhiều.
 
-Quyền vào kênh được Supabase lưu trong thời gian kết nối và tính lại khi join/gửi JWT mới. Vì vậy app đọc lại hồ sơ khi nhận `PROFILE_CHANGED`, cập nhật kênh khi đổi quyền, và dừng kết nối khi đăng xuất. API/RPC vẫn kiểm tra trạng thái và quyền mỗi yêu cầu, kể cả khi một WebSocket cũ chưa đóng.
+Quyền vào kênh được Supabase lưu trong thời gian kết nối và tính lại khi join/gửi JWT mới. App đọc lại hồ sơ khi nhận `PROFILE_CHANGED` và định kỳ khoảng 60 giây khi kết nối hoạt động. Nếu tài khoản bị khóa/xóa hoặc đổi vai trò, app kết thúc phiên và quay về đăng nhập để mở đúng giao diện. Đăng xuất dừng WebSocket. API/RPC vẫn kiểm tra trạng thái và quyền mỗi yêu cầu, kể cả khi một WebSocket cũ chưa đóng.
+
+`KetNoiRealtime.cs` sử dụng `ClientWebSocket` có sẵn trong .NET Framework, gửi heartbeat mỗi 25 giây, cập nhật JWT khi token đổi và tự thử kết nối lại. Kết nối dùng proxy hệ thống giống HTTP để chạy được trên mạng có proxy. Khi kết nối tốt vẫn đối soát dữ liệu mỗi 60 giây; khi mất Realtime tải mỗi 15 giây. Thông báo liên tiếp được gom trong 300 ms. Tài khoản mới đăng nhập không nhận phản hồi của phiên trước.
 
 ## Kiểm tra bằng hai máy hoặc hai cửa sổ
 
@@ -42,5 +44,13 @@ Quyền vào kênh được Supabase lưu trong thời gian kết nối và tín
 5. Đăng xuất rồi đăng nhập tài khoản khác; kiểm tra không còn thông báo hoặc dữ liệu của phiên cũ. Khách hàng không được tham gia kênh staff/admin.
 
 Nếu database báo `WarnSendingBroadcastMessage` khi chưa có client nào kết nối trong ngày, mở một client để Realtime khởi tạo partition; cơ chế tải lại theo chu kỳ vẫn hoạt động.
+
+## Kiểm tra ngày 07/12/2026
+
+- Debug và Release đã build thành công; Dashboard và màn hình phòng hiển thị trạng thái đồng bộ trực tiếp.
+- Cloud: 49 ca kiểm tra phân quyền kênh và 16 ca trigger đạt; giao dịch kiểm tra đã rollback.
+- Hai kết nối độc lập nhận cùng thông báo cloud; ngắt một socket đã tự kết nối lại và nhận `RESYNC`.
+- Bộ kiểm tra tạm xác nhận heartbeat, JSON phân mảnh, gom thông báo UI, tải lại sau đổi phiên và hủy kết nối khi đóng. File kiểm tra tạm đã được xóa.
+- Nên kiểm tra thêm bằng hai máy thật theo các bước trên trước buổi demo.
 
 Tài liệu tham khảo: [Database Broadcast](https://supabase.com/docs/guides/realtime/broadcast#broadcast-from-the-database), [Realtime Authorization](https://supabase.com/docs/guides/realtime/authorization), [Realtime Protocol](https://supabase.com/docs/guides/realtime/protocol).
