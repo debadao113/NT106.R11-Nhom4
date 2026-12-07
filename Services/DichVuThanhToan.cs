@@ -55,7 +55,8 @@ namespace HotelData
             {
                 return await HotelSession.SendAsync<T>(HttpMethod.Post, "rest/v1/rpc/" + ham, duLieu).ConfigureAwait(false);
             }
-            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound
+                && ex.Message.IndexOf("function", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 throw new InvalidOperationException("Supabase chưa có chức năng thanh toán QR. Cần chạy migration 009 trước khi sử dụng.", ex);
             }

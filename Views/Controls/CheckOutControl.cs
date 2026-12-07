@@ -14,6 +14,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
         public CheckOutControl()
         {
             InitializeComponent();
+            if (System.ComponentModel.LicenseManager.UsageMode == System.ComponentModel.LicenseUsageMode.Designtime) return;
             UiTheme.StyleGrid(guna2DataGridView1);
             guna2DataGridView1.ReadOnly = true;
             guna2DataGridView1.AllowUserToAddRows = false;
@@ -23,6 +24,40 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
                 guna2DataGridView1.DataSource = null;
                 ClearSelection();
             });
+            btnThanhToanQr.Click += delegate
+            {
+                if (id <= 0 || HotelSession.CurrentAccount?.LaNhanVien != true) return;
+                using (var thanhToan = new ThanhToanQrForm(id, txtCheckOutDate.Value.Date))
+                    thanhToan.ShowDialog(this);
+            };
+            btnCauHinhQr.Click += delegate
+            {
+                if (HotelSession.CurrentAccount?.IsAdmin != true) return;
+                using (var cauHinh = new CauHinhThanhToanForm()) cauHinh.ShowDialog(this);
+            };
+            HotelSession.Authenticated += CapNhatQuyen;
+            HotelSession.AuthenticationLost += CapNhatQuyen;
+            VisibleChanged += delegate { CapNhatNutThanhToan(); };
+            Disposed += delegate
+            {
+                HotelSession.Authenticated -= CapNhatQuyen;
+                HotelSession.AuthenticationLost -= CapNhatQuyen;
+            };
+            CapNhatNutThanhToan();
+        }
+
+        private void CapNhatQuyen()
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            try { BeginInvoke(new Action(() => { if (!IsDisposed) CapNhatNutThanhToan(); })); }
+            catch (InvalidOperationException) { }
+        }
+
+        private void CapNhatNutThanhToan()
+        {
+            btnThanhToanQr.Enabled = id > 0 && HotelSession.CurrentAccount?.LaNhanVien == true;
+            btnCauHinhQr.Visible = HotelSession.CurrentAccount?.IsAdmin == true;
+            btnCauHinhQr.Enabled = btnCauHinhQr.Visible;
         }
 
         private async Task LoadCustomersAsync()
@@ -38,7 +73,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
 
         private async void CheckOutControl_Load(object sender, EventArgs e)
         {
-            await cloud.RefreshAsync();
+            if (cloud != null) await cloud.RefreshAsync();
         }
 
         private async void txtName_TextChanged(object sender, EventArgs e)
@@ -59,6 +94,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             id = customer.Id;
             txtCName.Text = customer.Name;
             txtRoom.Text = customer.RoomNumber;
+            CapNhatNutThanhToan();
         }
 
         private async void btnCheckOut_Click(object sender, EventArgs e)
@@ -89,6 +125,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             id = 0;
             txtCName.Clear();
             txtRoom.Clear();
+            CapNhatNutThanhToan();
         }
 
         public void ClearInputs()

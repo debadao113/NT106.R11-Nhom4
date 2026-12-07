@@ -121,6 +121,10 @@
     <Compile Include="Infrastructure\TaoAnhQr.cs" />
     <Compile Include="Models\ThanhToan.cs" />
     <Compile Include="Services\DichVuThanhToan.cs" />
+    <Compile Include="Views\ThanhToanQrForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="Views\ThanhToanQrForm.Designer.cs"><DependentUpon>ThanhToanQrForm.cs</DependentUpon></Compile>
+    <Compile Include="Views\CauHinhThanhToanForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="Views\CauHinhThanhToanForm.Designer.cs"><DependentUpon>CauHinhThanhToanForm.cs</DependentUpon></Compile>
     <Compile Include="Infrastructure\SupabaseSettings.cs" />
     <Compile Include="Services\HotelServices.cs" />
     <Compile Include="Services\HotelSession.cs" />
