@@ -18,12 +18,20 @@ namespace HotelData
         private static LuuPhienDangNhap khoLuuPhien;
         private static string diaChiProject;
         private static bool ghiNhoDangNhap;
+        private static readonly object khoaRealtime = new object();
+        private static KetNoiRealtime ketNoiRealtime;
+        private static long phienHienTai;
+        private static int realtimeDaKetNoi;
+        private static DateTime lanKiemTraHoSoTiepTheo;
         public static StaffAccount CurrentAccount { get; private set; }
         public static string CanhBaoLuuPhien { get; private set; }
+        public static long PhienHienTai => Interlocked.Read(ref phienHienTai);
+        public static bool RealtimeDaKetNoi => Volatile.Read(ref realtimeDaKetNoi) == 1;
 
         public static event Action Authenticated;
         public static event Action AuthenticationLost;
         public static event Action<string> DataChanged;
+        public static event Action RealtimeChanged;
         private static SupabaseClient Client
         {
             get
@@ -58,6 +66,7 @@ namespace HotelData
                 sessionLock.Release();
             }
 
+            BatDauRealtime();
             Authenticated?.Invoke();
             return CurrentAccount;
         }
@@ -121,7 +130,11 @@ namespace HotelData
                 }
             }
             finally { sessionLock.Release(); }
-            if (thanhCong) Authenticated?.Invoke();
+            if (thanhCong)
+            {
+                BatDauRealtime();
+                Authenticated?.Invoke();
+            }
             else if (phienHetHieuLuc) AuthenticationLost?.Invoke();
             return thanhCong;
         }
@@ -155,14 +168,19 @@ namespace HotelData
 
         public static async Task<T> SendAsync<T>(HttpMethod method, string path, object body = null)
         {
+            long phien = PhienHienTai;
             string token = await GetAccessTokenAsync().ConfigureAwait(false);
+            if (phien != PhienHienTai) throw new IOException("Phiên đã thay đổi. Vui lòng thử lại thao tác.");
             try
             {
-                return await Client.SendAsync<T>(method, path, body, token).ConfigureAwait(false);
+                var ketQua = await Client.SendAsync<T>(method, path, body, token).ConfigureAwait(false);
+                if (phien != PhienHienTai) throw new IOException("Phiên đã thay đổi. Vui lòng tải lại dữ liệu.");
+                return ketQua;
             }
             catch (SupabaseException ex)when (ex.StatusCode == HttpStatusCode.Unauthorized)
             {
-                await LogoutAsync(false).ConfigureAwait(false);
+                // Một yêu cầu cũ không được đăng xuất tài khoản vừa đăng nhập sau đó.
+                await KetThucPhienCuAsync(phien).ConfigureAwait(false);
                 throw;
             }
         }
@@ -238,6 +256,114 @@ namespace HotelData
             DataChanged?.Invoke(topic);
         }
 
+        private static void BatDauRealtime()
+        {
+            lock (khoaRealtime)
+            {
+                var taiKhoan = CurrentAccount;
+                if (taiKhoan == null || ketNoiRealtime != null) return;
+                long phien = PhienHienTai;
+                var kenh = new List<string> { "hotel:user:" + taiKhoan.UserId, "hotel:catalog" };
+                if (taiKhoan.LaNhanVien) kenh.Add("hotel:staff");
+                if (taiKhoan.IsAdmin) kenh.Add("hotel:admin");
+                ketNoiRealtime = new KetNoiRealtime(SupabaseSettings.Load(), kenh.ToArray(),
+                    async () =>
+                    {
+                        if (phien != PhienHienTai) throw new IOException("Phiên đã thay đổi.");
+                        string token = await GetAccessTokenAsync().ConfigureAwait(false);
+                        await TaiLaiHoSoRealtimeAsync(phien, false).ConfigureAwait(false);
+                        if (phien != PhienHienTai) throw new IOException("Phiên đã thay đổi.");
+                        return token;
+                    },
+                    chuDe => NhanThayDoiRealtime(phien, chuDe),
+                    daKetNoi =>
+                    {
+                        lock (khoaRealtime)
+                        {
+                            if (phien != PhienHienTai) return;
+                            Interlocked.Exchange(ref realtimeDaKetNoi, daKetNoi ? 1 : 0);
+                        }
+                        RealtimeChanged?.Invoke();
+                    });
+                ketNoiRealtime.BatDau();
+            }
+        }
+
+        private static async void NhanThayDoiRealtime(long phien, string chuDe)
+        {
+            if (phien != PhienHienTai) return;
+            try
+            {
+                if (chuDe == "PROFILE_CHANGED" || chuDe == "RESYNC")
+                    await TaiLaiHoSoRealtimeAsync(phien, true).ConfigureAwait(false);
+                if (phien != PhienHienTai || CurrentAccount == null) return;
+                if (chuDe == "RESYNC")
+                {
+                    // Broadcast không phát lại tin đã bỏ lỡ khi mất mạng.
+                    foreach (string muc in new[] { "ROOMS_CHANGED", "CUSTOMERS_CHANGED", "EMPLOYEES_CHANGED", "ACCOUNTS_CHANGED", "BOOKINGS_CHANGED" })
+                        NotifyChanged(muc);
+                }
+                else if (chuDe != "PROFILE_CHANGED") NotifyChanged(chuDe);
+            }
+            catch (IOException) { /* Lỗi mạng: giữ phiên, thử lại qua heartbeat và tải định kỳ. */ }
+        }
+
+        private static async Task TaiLaiHoSoRealtimeAsync(long phien, bool batBuoc)
+        {
+            bool matPhien = false;
+            bool doiTen = false;
+            await sessionLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (phien != PhienHienTai || CurrentAccount == null) return;
+                if (!batBuoc && DateTime.UtcNow < lanKiemTraHoSoTiepTheo) return;
+                var hoSo = await Client.SendAsync<List<StaffAccount>>(HttpMethod.Get,
+                    "rest/v1/profiles?select=UserId:user_id,Email:email,DisplayName:display_name,Role:role,IsActive:is_active&is_active=eq.true&user_id=eq."
+                    + Uri.EscapeDataString(CurrentAccount.UserId), token: accessToken).ConfigureAwait(false);
+                if (hoSo == null) throw new IOException("Chưa đọc được hồ sơ tài khoản.");
+                if (hoSo.Count != 1 || !hoSo[0].IsActive || hoSo[0].Role != CurrentAccount.Role)
+                {
+                    // Khi đổi vai trò, đăng nhập lại để mở đúng không gian làm việc.
+                    try { if (ghiNhoDangNhap) KhoLuuPhien.Xoa(); }
+                    finally { ClearSession(); matPhien = true; }
+                }
+                else
+                {
+                    doiTen = hoSo[0].DisplayName != CurrentAccount.DisplayName || hoSo[0].Email != CurrentAccount.Email;
+                    CurrentAccount = hoSo[0];
+                    lanKiemTraHoSoTiepTheo = DateTime.UtcNow.AddSeconds(60);
+                }
+            }
+            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized || ex.StatusCode == HttpStatusCode.Forbidden)
+            {
+                try { if (ghiNhoDangNhap) KhoLuuPhien.Xoa(); }
+                finally { ClearSession(); matPhien = true; }
+            }
+            finally
+            {
+                sessionLock.Release();
+                if (matPhien) AuthenticationLost?.Invoke();
+                else if (doiTen) Authenticated?.Invoke();
+            }
+        }
+
+        private static async Task KetThucPhienCuAsync(long phien)
+        {
+            bool daXoa = false;
+            await sessionLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (phien != PhienHienTai) return;
+                try { if (ghiNhoDangNhap) KhoLuuPhien.Xoa(); }
+                finally { ClearSession(); daXoa = true; }
+            }
+            finally
+            {
+                sessionLock.Release();
+                if (daXoa) AuthenticationLost?.Invoke();
+            }
+        }
+
         internal static void CapNhatHoSoHienTai(StaffAccount hoSo)
         {
             if (hoSo == null || CurrentAccount == null || hoSo.UserId != CurrentAccount.UserId || !hoSo.IsActive)
@@ -265,9 +391,18 @@ namespace HotelData
 
         private static void ClearSession()
         {
+            Interlocked.Increment(ref phienHienTai);
             CurrentAccount = null;
             accessToken = refreshToken = null;
             ghiNhoDangNhap = false;
+            lanKiemTraHoSoTiepTheo = DateTime.MinValue;
+            lock (khoaRealtime)
+            {
+                ketNoiRealtime?.Dispose();
+                ketNoiRealtime = null;
+                Interlocked.Exchange(ref realtimeDaKetNoi, 0);
+            }
+            RealtimeChanged?.Invoke();
         }
 
         public static void Dispose()
