@@ -12,12 +12,16 @@ Khi một máy sửa dữ liệu, database gửi thông báo qua Supabase Realti
 
 | Kênh riêng | Người được nhận | Chủ đề |
 | --- | --- | --- |
-| `hotel:staff` | Admin/lễ tân đang hoạt động | `ROOMS_CHANGED`, `CUSTOMERS_CHANGED`, `BOOKINGS_CHANGED` |
+| `hotel:staff` | Admin/lễ tân đang hoạt động | `ROOMS_CHANGED`, `CUSTOMERS_CHANGED`, `BOOKINGS_CHANGED`, `PAYMENTS_CHANGED` (migration 009) |
 | `hotel:admin` | Admin đang hoạt động | `EMPLOYEES_CHANGED`, `ACCOUNTS_CHANGED` |
 | `hotel:catalog` | Tài khoản đang hoạt động | `ROOMS_CHANGED` khi danh mục/giá thay đổi |
 | `hotel:user:<UUID>` | Chính người dùng có UUID đó | `PROFILE_CHANGED` để đọc lại hồ sơ hoặc kết thúc phiên |
 
 Khách hàng không nhận thông báo về nhận/trả phòng hoặc trạng thái dọn phòng. Kênh hồ sơ riêng vẫn cho phép chính người dùng nhận tín hiệu khi hồ sơ vừa bị khóa/xóa; thông báo không chứa dữ liệu hồ sơ.
+
+Migration 009 bổ sung thông báo yêu cầu/cấu hình thanh toán. Broadcast chỉ có
+`PAYMENTS_CHANGED`, không phát số tiền hoặc tài khoản ngân hàng. Cửa sổ QR đọc lại
+yêu cầu bằng RPC có kiểm quyền và đối soát mỗi 15 giây.
 
 ## Thiết lập
 

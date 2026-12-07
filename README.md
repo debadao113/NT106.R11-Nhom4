@@ -83,5 +83,31 @@ Các file kiểm thử đã được gỡ theo yêu cầu; kiểm tra thủ côn
 
 Project Supabase đã hoạt động, schema và hàm tạo admin đã triển khai. Tài khoản `debadao113@gmail.com` là admin như các admin khác; không có cấp cao hơn. Dữ liệu cũ chưa được nhập sang database mới. Hướng dẫn chuyển dữ liệu và kiểm tra nằm trong [SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
-Đăng nhập Google và xóa tài khoản vĩnh viễn chưa có trong bản này. QR thanh toán,
-AI và email xác nhận thanh toán thuộc các bước phát triển tiếp theo.
+Đăng nhập Google và xóa tài khoản vĩnh viễn chưa có trong bản này.
+Xác nhận thanh toán tự động, AI và email xác nhận thanh toán thuộc các bước phát triển tiếp theo.
+
+## Yêu cầu thanh toán VietQR
+
+Migration `009_yeu_cau_thanh_toan_qr.sql` bổ sung cấu hình nhận tiền và yêu cầu
+thanh toán tiền phòng. Chạy sau migration 008. Admin mở **Trả phòng → Cấu hình tài khoản nhận tiền**,
+nhập BIN ngân hàng (6 số), tên ngân hàng, số tài khoản và tên người nhận không dấu,
+rồi bật nhận thanh toán. Cấu hình ban đầu tắt; dự án không có tài khoản ngân hàng mặc định.
+
+Lễ tân/admin chọn khách và ngày trả phòng tại **Trả phòng**, sau đó bấm **Tạo yêu cầu VietQR**.
+Database tính số tiền bằng giá đã lưu lúc nhận phòng nhân số đêm, tối thiểu một đêm.
+Khoản này chỉ gồm tiền phòng; dịch vụ và hóa đơn tổng hợp sẽ được tích hợp ở bước sau.
+App không gửi số tiền tùy ý từ client. QR được tạo ngay trong app bằng QRCoder,
+không gửi số tài khoản/số tiền đến dịch vụ tạo ảnh bên ngoài.
+
+Yêu cầu có mã chuyển khoản riêng, thời hạn 15 phút, chức năng tải lại/hủy và tự cập nhật
+qua Realtime. Retry dùng cùng mã yêu cầu; hai client cùng tạo cho một kỳ lưu trú sẽ
+dùng chung yêu cầu còn hiệu lực nếu thông tin khớp. Muốn thay ngày/số tiền phải hủy
+yêu cầu trước. Thay cấu hình nhận tiền sẽ hủy các yêu cầu đang chờ.
+
+**Tạo/quét QR chưa phải xác nhận thanh toán.** Bước này không đánh dấu đã thanh toán,
+không tự trả phòng và chưa có webhook. Hết hạn chỉ dừng hiển thị yêu cầu trong app;
+QR chuyển khoản đã lưu vẫn có thể được ngân hàng chấp nhận. Tài khoản khách chưa
+được tạo yêu cầu cho booking online; phần đó cần liên kết chủ sở hữu booking trước.
+Không có RPC cho client tự đặt trạng thái thành công.
+
+Tham khảo định dạng: [VietQR](https://www.vietqr.io/generate).

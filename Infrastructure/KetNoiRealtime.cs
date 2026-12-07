@@ -279,7 +279,7 @@ namespace HotelData
             switch (kenh)
             {
                 case "realtime:hotel:catalog": return chuDe == "ROOMS_CHANGED";
-                case "realtime:hotel:staff": return chuDe == "ROOMS_CHANGED" || chuDe == "CUSTOMERS_CHANGED" || chuDe == "BOOKINGS_CHANGED";
+                case "realtime:hotel:staff": return chuDe == "ROOMS_CHANGED" || chuDe == "CUSTOMERS_CHANGED" || chuDe == "BOOKINGS_CHANGED" || chuDe == "PAYMENTS_CHANGED";
                 case "realtime:hotel:admin": return chuDe == "EMPLOYEES_CHANGED" || chuDe == "ACCOUNTS_CHANGED";
                 default: return kenh.StartsWith("realtime:hotel:user:", StringComparison.Ordinal) && chuDe == "PROFILE_CHANGED";
             }
