@@ -38,6 +38,10 @@
       <HintPath>packages\Guna.UI2.WinForms.2.0.3.5\lib\net40\Guna.UI2.dll</HintPath>
     </Reference>
     <Reference Include="System" />
+    <Reference Include="QRCoder">
+      <HintPath>packages\QRCoder.1.9.0\lib\net40\QRCoder.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="System.Core" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
@@ -114,6 +118,9 @@
     <Compile Include="Models\AdminRegistration.cs" />
     <Compile Include="Infrastructure\SupabaseClient.cs" />
     <Compile Include="Infrastructure\KetNoiRealtime.cs" />
+    <Compile Include="Infrastructure\TaoAnhQr.cs" />
+    <Compile Include="Models\ThanhToan.cs" />
+    <Compile Include="Services\DichVuThanhToan.cs" />
     <Compile Include="Infrastructure\SupabaseSettings.cs" />
     <Compile Include="Services\HotelServices.cs" />
     <Compile Include="Services\HotelSession.cs" />

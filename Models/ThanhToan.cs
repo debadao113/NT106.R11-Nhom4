@@ -1,0 +1,34 @@
+namespace HotelData
+{
+    // Chỉ admin sửa cấu hình. Mỗi yêu cầu giữ bản chụp tài khoản nhận tiền.
+    public sealed class CauHinhThanhToan
+    {
+        public bool DangBat { get; set; }
+        public string MaNganHang { get; set; }
+        public string TenNganHang { get; set; }
+        public string SoTaiKhoan { get; set; }
+        public string TenNguoiNhan { get; set; }
+    }
+
+    public sealed class YeuCauThanhToan
+    {
+        public string Id { get; set; }
+        public string MaThanhToan { get; set; }
+        public int MaLuuTru { get; set; }
+        public string SoPhong { get; set; }
+        public string NgayNhan { get; set; }
+        public string NgayTra { get; set; }
+        public int SoDem { get; set; }
+        public long DonGia { get; set; }
+        public long SoTien { get; set; }
+        public string MaNganHang { get; set; }
+        public string TenNganHang { get; set; }
+        public string SoTaiKhoan { get; set; }
+        public string TenNguoiNhan { get; set; }
+        public string TrangThai { get; set; }
+        // Chuỗi ISO 8601 từ server; giao diện không dùng giờ máy để chốt thanh toán.
+        public string HetHanLuc { get; set; }
+        public string GioMayChu { get; set; }
+        public string NoiDungQr { get; set; }
+    }
+}
