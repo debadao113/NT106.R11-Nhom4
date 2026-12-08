@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mail;
@@ -9,6 +10,31 @@ namespace HotelData
 {
     internal static class DichVuThanhToan
     {
+        public static async Task<List<DonDatPhongCuaKhach>> DocDonDatPhongCuaKhachAsync()
+        {
+            try
+            {
+                return await HotelSession.SendAsync<List<DonDatPhongCuaKhach>>(HttpMethod.Post,
+                    "rest/v1/rpc/khach_hang_doc_don_dat_phong", new { }).ConfigureAwait(false);
+            }
+            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new InvalidOperationException("Danh sách đơn của khách chưa được triển khai trên Supabase.", ex);
+            }
+        }
+
+        public static Task<VietQrDatPhong> TaoVietQrDatPhongAsync(int maDatPhong)
+        {
+            return HotelSession.SendAsync<VietQrDatPhong>(HttpMethod.Post,
+                "rest/v1/rpc/khach_hang_tao_vietqr_dat_phong", new { p_ma_dat_phong = maDatPhong });
+        }
+
+        public static Task<VietQrDatPhong> DocVietQrDatPhongAsync(int maDatPhong)
+        {
+            return HotelSession.SendAsync<VietQrDatPhong>(HttpMethod.Post,
+                "rest/v1/rpc/khach_hang_doc_vietqr_dat_phong", new { p_ma_dat_phong = maDatPhong });
+        }
+
         public static Task<CauHinhThanhToan> DocCauHinhAsync()
         {
             return GoiAsync<CauHinhThanhToan>("doc_cau_hinh_thanh_toan", new { });

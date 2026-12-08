@@ -56,7 +56,7 @@ namespace ChuuongTrinhQuanLyKhachSan.UI
         }
 
         public static string Money(long value) => value.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) + " đ";
-        public static void StyleGrid(DataGridView grid)
+        public static void StyleGrid(DataGridView grid, bool dinhDangCotTuDong = true)
         {
             grid.ReadOnly = true;
             grid.AllowUserToAddRows = false;
@@ -112,10 +112,10 @@ namespace ChuuongTrinhQuanLyKhachSan.UI
                 guna.ThemeStyle.AlternatingRowsStyle.BackColor = Color.FromArgb(250, 252, 253);
             }
 
-            grid.DataBindingComplete += delegate
+            if (dinhDangCotTuDong)
             {
-                LocalizeColumns(grid);
-            };
+                grid.DataBindingComplete += delegate { LocalizeColumns(grid); };
+            }
             grid.CellFormatting += delegate (object sender, DataGridViewCellFormattingEventArgs e)
             {
                 if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.Value == null)
