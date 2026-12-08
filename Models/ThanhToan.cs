@@ -1,5 +1,16 @@
 namespace HotelData
 {
+    public sealed class EmailThanhToan
+    {
+        public string YeuCauId { get; set; }
+        public string EmailNhan { get; set; }
+        public string TrangThai { get; set; }
+        public int SoLanThu { get; set; }
+        public string GuiLuc { get; set; }
+        public string ThongBao { get; set; }
+        public bool CoTheGuiLai { get; set; }
+    }
+
     // Chỉ admin sửa cấu hình. Mỗi yêu cầu giữ bản chụp tài khoản nhận tiền.
     public sealed class CauHinhThanhToan
     {

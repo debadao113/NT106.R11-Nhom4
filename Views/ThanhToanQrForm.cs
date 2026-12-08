@@ -28,6 +28,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             InitializeComponent();
             if (LicenseManager.UsageMode == LicenseUsageMode.Designtime) return;
             phienMo = HotelSession.PhienHienTai;
+            KhoiTaoEmail();
             Shown += async delegate
             {
                 if (maLuuTru <= 0) { lblTrangThai.Text = "Chọn một lượt lưu trú để tạo yêu cầu thanh toán."; return; }
@@ -40,6 +41,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                 yeuCau = null;
                 maYeuCau = Guid.NewGuid();
                 XoaAnhQr();
+                DongBoEmailTheoYeuCau();
                 await TaiLaiAsync();
             };
             btnHuy.Click += async delegate { await HuyAsync(); };
@@ -62,6 +64,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                 dongHo.Dispose();
                 taiDinhKy.Dispose();
                 gomThongBao.Dispose();
+                HuyEmail();
                 DongManHinhKhach();
                 XoaAnhQr();
             };
@@ -92,7 +95,12 @@ namespace ChuuongTrinhQuanLyKhachSan
             DangLenGiaoDien(() => { if (!PhienHopLe) { XoaAnhQr(); Close(); } });
         }
 
-        private void DuLieuThayDoi(string chuDe) { if (chuDe == "PAYMENTS_CHANGED") HenTaiLai(); }
+        private void DuLieuThayDoi(string chuDe)
+        {
+            if (chuDe != "PAYMENTS_CHANGED") return;
+            HenTaiLai();
+            DangLenGiaoDien(DongBoEmailTheoYeuCau);
+        }
         private void RealtimeThayDoi() { DangLenGiaoDien(HienKetNoi); }
 
         private void HenTaiLai()
@@ -196,6 +204,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             HienGhiChu(yeuCau.GhiChuThanhToan);
             CapNhatDemNguoc();
             HienKetNoi();
+            DongBoEmailTheoYeuCau();
         }
 
         private void CapNhatDemNguoc()
