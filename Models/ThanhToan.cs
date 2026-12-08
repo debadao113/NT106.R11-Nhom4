@@ -30,5 +30,8 @@ namespace HotelData
         public string HetHanLuc { get; set; }
         public string GioMayChu { get; set; }
         public string NoiDungQr { get; set; }
+        public string ThanhToanLuc { get; set; }
+        public string MaGiaoDich { get; set; }
+        public string GhiChuThanhToan { get; set; }
     }
 }

@@ -3,3 +3,7 @@ verify_jwt = true
 
 [functions.tao-tai-khoan]
 verify_jwt = true
+
+# SePay xác thực bằng API key riêng; không phải JWT của tài khoản WinForms.
+[functions.sepay-webhook]
+verify_jwt = false

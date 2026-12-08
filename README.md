@@ -84,7 +84,7 @@ Các file kiểm thử đã được gỡ theo yêu cầu; kiểm tra thủ côn
 Project Supabase đã hoạt động, schema và hàm tạo admin đã triển khai. Tài khoản `debadao113@gmail.com` là admin như các admin khác; không có cấp cao hơn. Dữ liệu cũ chưa được nhập sang database mới. Hướng dẫn chuyển dữ liệu và kiểm tra nằm trong [SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Đăng nhập Google và xóa tài khoản vĩnh viễn chưa có trong bản này.
-Xác nhận thanh toán tự động, AI và email xác nhận thanh toán thuộc các bước phát triển tiếp theo.
+AI và email xác nhận thanh toán thuộc các bước phát triển tiếp theo.
 
 ## Yêu cầu thanh toán VietQR
 
@@ -104,10 +104,82 @@ qua Realtime. Retry dùng cùng mã yêu cầu; hai client cùng tạo cho một
 dùng chung yêu cầu còn hiệu lực nếu thông tin khớp. Muốn thay ngày/số tiền phải hủy
 yêu cầu trước. Thay cấu hình nhận tiền sẽ hủy các yêu cầu đang chờ.
 
-**Tạo/quét QR chưa phải xác nhận thanh toán.** Bước này không đánh dấu đã thanh toán,
-không tự trả phòng và chưa có webhook. Hết hạn chỉ dừng hiển thị yêu cầu trong app;
+**Tạo/quét QR chưa phải xác nhận thanh toán.** Chỉ webhook hợp lệ ở phần dưới mới
+có thể xác nhận; việc thanh toán không tự trả phòng. Hết hạn chỉ dừng hiển thị yêu cầu trong app;
 QR chuyển khoản đã lưu vẫn có thể được ngân hàng chấp nhận. Tài khoản khách chưa
 được tạo yêu cầu cho booking online; phần đó cần liên kết chủ sở hữu booking trước.
 Không có RPC cho client tự đặt trạng thái thành công.
 
 Tham khảo định dạng: [VietQR](https://www.vietqr.io/generate).
+
+## Xác nhận thanh toán bằng webhook SePay
+
+Migration `010_xac_nhan_thanh_toan.sql` và Edge Function `sepay-webhook` tiếp nhận
+thông báo ngân hàng. Function xác thực API Key trước khi gọi RPC đặc quyền;
+app desktop không giữ khóa webhook hoặc service role key. Chưa cấu hình secrets
+thì endpoint từ chối xử lý, không tự xác nhận bất kỳ khoản tiền nào.
+
+Giao dịch thật phải là tiền vào, đúng mã VietQR, BIN/tài khoản nhận, đúng toàn bộ
+số tiền và thời điểm chuyển nằm trong hạn yêu cầu. Không cộng dồn khoản thiếu tiền.
+Webhook đến chậm vẫn được xét theo giờ giao dịch ngân hàng; chuyển sau hạn, yêu cầu
+đã hủy, số tiền không khớp hoặc lưu trú đã được thanh toán thì ghi lại để kiểm tra.
+ID SePay và mã tham chiếu ngân hàng được dùng chống ghi nhận lặp trong giao dịch SQL.
+Không có nút hoặc RPC để client tự đánh dấu đã thanh toán.
+
+Kết quả hợp lệ cập nhật yêu cầu thành **Đã thanh toán**, lưu thời điểm/mã giao dịch
+và gửi Realtime. Các trường hợp cần kiểm tra hiển thị ghi chú trên cửa sổ QR;
+giữ nguyên số tiền cần trả. Chưa tích hợp gửi email hay trả phòng tự động.
+
+### Thiết lập webhook
+
+1. Chạy migration 010 sau 009, triển khai function `sepay-webhook` với
+   `verify_jwt = false` theo `supabase/config.toml`. Function dùng API Key của SePay
+   thay cho JWT người dùng Supabase.
+2. Trong SePay chọn **POST JSON**, sự kiện **Có tiền vào**, xác thực **API Key**.
+   URL nhóm: `https://gdsoaqpiwbuwwnceksjt.supabase.co/functions/v1/sepay-webhook`.
+   Chọn đúng tài khoản/ngân hàng áp dụng. Bật gửi lại khi server trả lỗi HTTP để
+   có thể thử lại khi database tạm mất kết nối hoặc cấu hình ngân hàng chưa khớp.
+3. Đặt khóa ngẫu nhiên 32–128 ký tự cho webhook và nhập cùng khóa vào script sau.
+   Script hỏi bằng ô nhập ẩn, lưu trên Supabase Secrets và xóa file tạm;
+   không truyền khóa qua tham số lệnh hoặc gửi vào chat.
+
+```powershell
+# BIN và Gateway phải đúng ngân hàng nhận; Gateway lấy đúng tên trong payload SePay.
+.\scripts\Configure-SePayWebhook.ps1 -CheDo thu_nghiem -MaNganHang "BIN_6_SO" -Gateway "TEN_GATEWAY"
+```
+
+Script cần Supabase CLI đã đăng nhập; có thể dùng Node.js/npx nếu chưa có CLI riêng.
+Hỗ trợ Windows PowerShell 5.1 và PowerShell 7; kết quả được xác định bằng mã
+thoát của CLI, không dựa vào việc CLI có ghi thông báo vào stderr hay không.
+Bạn cũng có thể cấu hình trực tiếp tại **Supabase Dashboard → Edge Functions →
+Secrets** với các tên bên dưới. Dùng cùng khóa API đã đặt cho webhook SePay;
+không cần tạo khóa mới chỉ vì chuyển từ script sang giao diện web.
+Khóa và bộ lọc ngân hàng của từng chế độ được lưu riêng:
+
+| Chế độ webhook | Secret xác thực | Tác động |
+| --- | --- | --- |
+| Test mode | `SEPAY_WEBHOOK_KEY_THU_NGHIEM` | Ghi nhận thử/ghi chú, **không** đánh dấu nhận tiền thật |
+| Live | `SEPAY_WEBHOOK_KEY_THUC_TE` | Chỉ xác nhận nếu đối chiếu đầy đủ |
+
+Hai bộ lọc gồm `SEPAY_BANK_BIN_THU_NGHIEM` / `SEPAY_GATEWAY_THU_NGHIEM`
+và `SEPAY_BANK_BIN_THUC_TE` / `SEPAY_GATEWAY_THUC_TE`. Chỉnh ngân hàng thử
+không thay bộ lọc giao dịch thật. Ngân hàng không khớp bộ lọc trả lỗi 422,
+không xác nhận và không ghi nhận nhầm BIN.
+
+Hai khóa bắt buộc khác nhau. Chế độ lấy từ khóa đã xác thực, không lấy từ trường
+`mode`/`test` trong payload. Khi chuyển Live, cấu hình một khóa mới với `-CheDo thuc_te`
+và đặt khóa đó cho webhook Live; không dùng khóa thử cho giao dịch thật.
+Giữ BIN/Gateway của mỗi chế độ đúng ngân hàng nhận của các yêu cầu cần kiểm tra.
+
+Nhóm đã liên kết MBBank qua API của SePay và lưu bộ cấu hình Live trên Supabase
+(BIN `970422`, Gateway `MBBank`). Đây là bước cấu hình; cần kiểm tra giao dịch
+đầu cuối trước khi kết luận xác nhận thanh toán thực tế đã hoạt động. Có thể dùng
+[Test mode của SePay](https://developer.sepay.vn/vi/sepay-webhooks/test-mode/bat-dau-nhanh)
+để kiểm tra mô phỏng trước. Payload Test và Live có cùng cấu trúc nên ứng dụng
+tách chúng bằng hai khóa riêng. Tham khảo [cấu trúc webhook và phản hồi](https://developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook),
+[cách xác thực API Key và gửi lại](https://docs.sepay.vn/tich-hop-webhooks.html).
+
+Đã kiểm tra logic SQL trong giao dịch rollback và thử endpoint cloud với khóa thử
+tạm: xác thực, gọi RPC, gửi lặp và giả trường `mode` trong body đều được kiểm đúng.
+Khóa/fixture tạm đã dọn; endpoint nhóm hiện trả 503 khi chưa cấu hình SePay.
+Chưa thử giao dịch ngân hàng thật hoặc webhook trực tiếp từ tài khoản SePay của nhóm.
