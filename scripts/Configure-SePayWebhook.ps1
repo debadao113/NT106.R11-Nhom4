@@ -8,10 +8,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 # Dùng CLI chính thức. Không đưa khóa webhook vào App.config hoặc tham số lệnh.
-$cli = Get-Command supabase -ErrorAction SilentlyContinue
+$cli = Get-Command supabase -CommandType Application,ExternalScript -ErrorAction SilentlyContinue
 $thamSoDau = @()
 if (-not $cli) {
-    $cli = Get-Command npx -ErrorAction SilentlyContinue
+    # Trên Windows, dùng .cmd để tránh lớp bọc npx.ps1 và chính sách chạy script.
+    $cli = Get-Command npx.cmd -CommandType Application -ErrorAction SilentlyContinue
+    if (-not $cli) { $cli = Get-Command npx -CommandType Application,ExternalScript -ErrorAction SilentlyContinue }
     if (-not $cli) { throw 'Can cai Supabase CLI hoac Node.js de su dung script nay.' }
     $thamSoDau = @('--yes', 'supabase@3.4.0')
 }
@@ -44,9 +46,27 @@ try {
     $noiDung = "$tenKhoa=$khoa`nSEPAY_BANK_BIN_$hauTo=$MaNganHang`nSEPAY_GATEWAY_$hauTo=$($Gateway.Trim())`n"
     [IO.File]::WriteAllText($tepTam, $noiDung, [Text.UTF8Encoding]::new($false))
     $khoa = $noiDung = $null
-    # Không in stdout/stderr có thể chứa thông tin cấu hình; CLI tự dùng phiên login.
-    $ketQua = & $cli.Source @thamSoDau secrets set "--remote=$ProjectRef" --env-file $tepTam --yes 2>&1
-    if ($LASTEXITCODE -ne 0) { throw 'Chua luu duoc secrets. Kiem tra Supabase CLI login va quyen quan ly project.' }
+    # CLI ghi cả thông báo bình thường vào stderr. PowerShell 5.1 có thể coi đó
+    # là lỗi và dừng sớm khi ErrorActionPreference = Stop; phải xét mã thoát.
+    # Chỉ đổi cách xử lý lỗi trong lúc gọi CLI; không in đầu ra có thể chứa bí mật.
+    $cachXuLyLoi = $ErrorActionPreference
+    $maThoat = $null
+    try {
+        $ErrorActionPreference = 'Continue'
+        # Tiến trình native cập nhật biến toàn cục; tránh biến cục bộ che mã thoát.
+        $global:LASTEXITCODE = $null
+        $ketQua = & $cli.Source @thamSoDau secrets set "--remote=$ProjectRef" --env-file $tepTam --yes 2>&1
+        $maThoat = $global:LASTEXITCODE
+    }
+    catch {
+        throw 'Khong chay duoc Supabase CLI. Kiem tra cai dat CLI hoac Node.js.'
+    }
+    finally {
+        $ErrorActionPreference = $cachXuLyLoi
+    }
+    if ($null -eq $maThoat -or $maThoat -ne 0) {
+        throw 'Chua luu duoc secrets. Kiem tra Supabase CLI login va quyen quan ly project.'
+    }
     Write-Host 'Da luu cau hinh webhook tren Supabase. Khong co khoa nao duoc in ra.'
     Write-Host "URL: https://$ProjectRef.supabase.co/functions/v1/sepay-webhook"
     Write-Host 'SePay: POST JSON, xac thuc API Key, su kien Co tien vao, bat retry khi HTTP loi.'

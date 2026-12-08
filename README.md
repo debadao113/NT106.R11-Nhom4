@@ -149,6 +149,11 @@ giữ nguyên số tiền cần trả. Chưa tích hợp gửi email hay trả p
 ```
 
 Script cần Supabase CLI đã đăng nhập; có thể dùng Node.js/npx nếu chưa có CLI riêng.
+Hỗ trợ Windows PowerShell 5.1 và PowerShell 7; kết quả được xác định bằng mã
+thoát của CLI, không dựa vào việc CLI có ghi thông báo vào stderr hay không.
+Bạn cũng có thể cấu hình trực tiếp tại **Supabase Dashboard → Edge Functions →
+Secrets** với các tên bên dưới. Dùng cùng khóa API đã đặt cho webhook SePay;
+không cần tạo khóa mới chỉ vì chuyển từ script sang giao diện web.
 Khóa và bộ lọc ngân hàng của từng chế độ được lưu riêng:
 
 | Chế độ webhook | Secret xác thực | Tác động |
@@ -166,7 +171,9 @@ Hai khóa bắt buộc khác nhau. Chế độ lấy từ khóa đã xác thực
 và đặt khóa đó cho webhook Live; không dùng khóa thử cho giao dịch thật.
 Giữ BIN/Gateway của mỗi chế độ đúng ngân hàng nhận của các yêu cầu cần kiểm tra.
 
-Hiện chưa liên kết tài khoản SePay/ngân hàng của nhóm. Có thể dùng
+Nhóm đã liên kết MBBank qua API của SePay và lưu bộ cấu hình Live trên Supabase
+(BIN `970422`, Gateway `MBBank`). Đây là bước cấu hình; cần kiểm tra giao dịch
+đầu cuối trước khi kết luận xác nhận thanh toán thực tế đã hoạt động. Có thể dùng
 [Test mode của SePay](https://developer.sepay.vn/vi/sepay-webhooks/test-mode/bat-dau-nhanh)
 để kiểm tra mô phỏng trước. Payload Test và Live có cùng cấu trúc nên ứng dụng
 tách chúng bằng hai khóa riêng. Tham khảo [cấu trúc webhook và phản hồi](https://developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook),
