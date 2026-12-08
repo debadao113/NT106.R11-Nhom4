@@ -30,6 +30,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         };
         private readonly Guna2Button nutTao;
         private readonly Guna2Button nutTai;
+        private readonly Guna2Button nutHuy;
         private readonly Timer dongHo = new Timer { Interval = 1000 };
         private readonly Timer doiSoat = new Timer { Interval = 15000 };
         private readonly long phienMo = HotelSession.PhienHienTai;
@@ -38,7 +39,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         private string noiDungDangHien;
         private bool dangTai;
 
-        public DonDatPhongCuaKhachForm()
+        public DonDatPhongCuaKhachForm(int? maDonMoi = null)
         {
             Text = "HotelDesk | Đơn đặt phòng";
             StartPosition = FormStartPosition.CenterParent;
@@ -83,18 +84,22 @@ namespace ChuuongTrinhQuanLyKhachSan
             boCuc.SetRowSpan(panelQr, 2);
 
             var tai = UiTheme.Button("Tải lại");
-            tai.Width = 94;
+            tai.Width = 82;
             var tao = UiTheme.Button("Tạo mã VietQR", true);
+            tao.Width = 132;
+            var huy = UiTheme.Button("Hủy đơn");
+            huy.Width = 94;
             var dong = UiTheme.Button("Đóng");
             dong.Width = 86;
             nutTai = tai;
             nutTao = tao;
+            nutHuy = huy;
             var thaoTac = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill, Margin = new Padding(0), Padding = new Padding(0, 10, 0, 0),
                 WrapContents = false
             };
-            thaoTac.Controls.AddRange(new Control[] { tao, tai, dong });
+            thaoTac.Controls.AddRange(new Control[] { tao, huy, tai, dong });
             boCuc.Controls.Add(thaoTac, 0, 2);
             trangThai.Dock = DockStyle.Fill;
             trangThai.MinimumSize = new Size(0, 26);
@@ -102,9 +107,14 @@ namespace ChuuongTrinhQuanLyKhachSan
             boCuc.Controls.Add(trangThai, 0, 3);
             boCuc.SetColumnSpan(trangThai, 2);
 
-            Shown += async delegate { doiSoat.Start(); await TaiDonAsync(); };
+            Shown += async delegate
+            {
+                doiSoat.Start();
+                await XuLyAsync("Đang tải các đơn đặt phòng…", () => NapDanhSachAsync(maDonMoi));
+            };
             tai.Click += async delegate { await TaiDonAsync(); };
             tao.Click += async delegate { await CapNhatQrAsync(true); };
+            huy.Click += async delegate { await HuyDonAsync(); };
             dong.Click += delegate { Close(); };
             CancelButton = dong;
             danhSach.CurrentCellChanged += delegate { if (!dangTai) HienDonHienTai(); };
@@ -138,6 +148,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         private DonDatPhongCuaKhach DonHienTai => danhSach.CurrentRow?.DataBoundItem as DonDatPhongCuaKhach;
         private bool CoTheTaoQr => DonHienTai?.TrangThai == "pending_payment"
             && DonHienTai.QrDaBat && !DonHienTai.DaThanhToan;
+        private bool CoTheHuy => DonHienTai?.TrangThai == "pending_payment" && !DonHienTai.DaThanhToan;
 
         private Control TaoPanelQr()
         {
@@ -203,6 +214,22 @@ namespace ChuuongTrinhQuanLyKhachSan
         {
             return XuLyAsync(thongBao ? "Đang tải các đơn đặt phòng…" : null,
                 () => NapDanhSachAsync(DonHienTai?.Id));
+        }
+
+        private async Task HuyDonAsync()
+        {
+            var don = DonHienTai;
+            if (don == null || !CoTheHuy) return;
+            if (MessageBox.Show(this, "Hủy đơn " + don.MaDon + " và trả lại phòng đang giữ chỗ?", "Hủy đơn đặt phòng",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            await XuLyAsync("Đang hủy đơn…", async () =>
+            {
+                if (!await RoomService.HuyDonDatPhongAsync(don.Id))
+                    throw new InvalidOperationException("Chưa nhận được xác nhận hủy đơn.");
+                if (!PhienHopLe) return;
+                XoaQr();
+                await NapDanhSachAsync(don.Id);
+            });
         }
 
         private async Task NapDanhSachAsync(int? maDonDangChon)
@@ -291,8 +318,16 @@ namespace ChuuongTrinhQuanLyKhachSan
             else if (don.TrangThai == "expired") trangThai.Text = "Đã hết thời hạn giữ chỗ.";
             else if (don.TrangThai == "cancelled") trangThai.Text = "Đơn đặt phòng đã bị hủy.";
             else if (don.TrangThai != "pending_payment") trangThai.Text = "Đơn này hiện không chờ thanh toán.";
-            else if (!don.QrDaBat) trangThai.Text = "Thanh toán VietQR cho đặt phòng chưa được bật.";
-            else trangThai.Text = "Bấm Tạo mã VietQR để xem thông tin chuyển khoản.";
+            else
+            {
+                string hanGiuCho = DateTimeOffset.TryParse(don.GiuChoDen, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal, out DateTimeOffset hetHan)
+                    ? "Giữ chỗ đến " + hetHan.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm dd/MM", CultureInfo.InvariantCulture) + ". "
+                    : "";
+                trangThai.Text = hanGiuCho + (don.QrDaBat
+                    ? "Bấm Tạo mã VietQR để xem thông tin chuyển khoản."
+                    : "Thanh toán VietQR cho đặt phòng chưa được bật.");
+            }
             CapNhatNut();
         }
 
@@ -320,6 +355,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             danhSach.Enabled = !dangTai;
             nutTai.Enabled = !dangTai;
             nutTao.Enabled = !dangTai && CoTheTaoQr && anhQr.Image == null;
+            nutHuy.Enabled = !dangTai && CoTheHuy;
         }
 
         private void CapNhatDemNguoc()

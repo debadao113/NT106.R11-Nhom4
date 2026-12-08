@@ -6,6 +6,7 @@ namespace HotelData
         public string MaDon { get; set; }
         public string NgayNhan { get; set; }
         public string NgayTra { get; set; }
+        public string GiuChoDen { get; set; }
         public long? SoTien { get; set; }
         public long? SoTienDaTra { get; set; }
         public string ThanhToanLuc { get; set; }

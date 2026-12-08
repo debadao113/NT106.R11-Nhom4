@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System;
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -16,6 +17,50 @@ namespace HotelData
         public static Task<List<Room>> GetRoomCatalogAsync()
         {
             return HotelSession.SendAsync<List<Room>>(HttpMethod.Post, "rest/v1/rpc/khach_hang_xem_danh_muc_phong", new { });
+        }
+
+        public static Task<List<Room>> TimPhongTrongAsync(DateTime ngayNhan, DateTime ngayTra)
+        {
+            return GoiDatPhongAsync<List<Room>>("khach_hang_tim_phong_trong", new
+            {
+                p_ngay_nhan = NgayIso(ngayNhan),
+                p_ngay_tra = NgayIso(ngayTra)
+            });
+        }
+
+        public static Task<DonDatPhongCuaKhach> DatPhongAsync(Room phong, DateTime ngayNhan, DateTime ngayTra,
+            string ten, string dienThoai, Guid maYeuCau)
+        {
+            return GoiDatPhongAsync<DonDatPhongCuaKhach>("khach_hang_tao_don_dat_phong", new
+            {
+                p_phong = phong.Id,
+                p_ngay_nhan = NgayIso(ngayNhan),
+                p_ngay_tra = NgayIso(ngayTra),
+                p_ten = ten,
+                p_dien_thoai = dienThoai,
+                p_gia_dem = phong.Price,
+                p_ma_yeu_cau = maYeuCau
+            });
+        }
+
+        public static Task<bool> HuyDonDatPhongAsync(int maDon)
+        {
+            return GoiDatPhongAsync<bool>("khach_hang_huy_don_dat_phong", new { p_ma_dat_phong = maDon });
+        }
+
+        private static string NgayIso(DateTime ngay) => ngay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        private static async Task<T> GoiDatPhongAsync<T>(string ham, object duLieu)
+        {
+            try
+            {
+                return await HotelSession.SendAsync<T>(HttpMethod.Post, "rest/v1/rpc/" + ham, duLieu).ConfigureAwait(false);
+            }
+            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound
+                && ex.Message.IndexOf("function", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                throw new InvalidOperationException("Tính năng đặt phòng cần migration 015 trên Supabase.", ex);
+            }
         }
 
         public static async Task SaveRoomAsync(Room room)
