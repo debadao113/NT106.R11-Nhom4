@@ -84,7 +84,8 @@ Các file kiểm thử đã được gỡ theo yêu cầu; kiểm tra thủ côn
 Project Supabase đã hoạt động, schema và hàm tạo admin đã triển khai. Tài khoản `debadao113@gmail.com` là admin như các admin khác; không có cấp cao hơn. Dữ liệu cũ chưa được nhập sang database mới. Hướng dẫn chuyển dữ liệu và kiểm tra nằm trong [SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Đăng nhập Google và xóa tài khoản vĩnh viễn chưa có trong bản này.
-AI và email xác nhận thanh toán thuộc các bước phát triển tiếp theo.
+Chat AI thuộc các bước phát triển tiếp theo. Email xác nhận thanh toán được
+triển khai qua hàng đợi và Edge Function; cần cấu hình Gmail riêng để gửi thư.
 
 ## Yêu cầu thanh toán VietQR
 
@@ -146,7 +147,19 @@ Không có nút hoặc RPC để client tự đánh dấu đã thanh toán.
 
 Kết quả hợp lệ cập nhật yêu cầu thành **Đã thanh toán**, lưu thời điểm/mã giao dịch
 và gửi Realtime. Các trường hợp cần kiểm tra hiển thị ghi chú trên cửa sổ QR;
-giữ nguyên số tiền cần trả. Chưa tích hợp gửi email hay trả phòng tự động.
+giữ nguyên số tiền cần trả. Không tự hoàn tất thủ tục trả phòng.
+
+### Email xác nhận thanh toán
+
+Lễ tân/admin nhập **Email nhận xác nhận** trong cửa sổ VietQR và bấm **Lưu email**.
+Sau khi xác nhận tiền thật, máy chủ xếp thư vào hàng đợi và tự xử lý mỗi phút,
+kể cả khi app đã đóng. Có thể bấm **Gửi/Gửi lại** theo trạng thái; thư đã gửi
+không được gửi lại tự động. Email không bắt buộc và không tự lấy địa chỉ của lễ tân.
+
+Chạy migration **011_email_xac_nhan_thanh_toan.sql**, triển khai function
+**gui-email-thanh-toan** và cấu hình Gmail qua script **Configure-EmailThanhToan.ps1**.
+SMTP trong Supabase Auth phục vụ OTP; email thanh toán dùng cấu hình riêng.
+Xem [thiết lập, trạng thái và cách tránh gửi trùng](docs/EMAIL_THANH_TOAN.md).
 
 ### Thiết lập webhook
 
