@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using ChuuongTrinhQuanLyKhachSan.UI;
@@ -15,7 +16,8 @@ namespace ChuuongTrinhQuanLyKhachSan
         private readonly DataGridView danhSach = new DataGridView { Dock = DockStyle.Fill };
         private readonly Label trangThai = UiTheme.Label("", 10);
         private readonly Label tieuDeQr = UiTheme.Label("VietQR", 14, true);
-        private readonly Label demNguoc = UiTheme.Label("", 10, true);
+        private readonly Label demNguoc = UiTheme.Label("", 11, true);
+        private readonly RowStyle hangAnhQr = new RowStyle(SizeType.Percent, 100);
         private readonly PictureBox anhQr = new PictureBox
         {
             Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White,
@@ -70,7 +72,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                 Cot(nameof(DonDatPhongCuaKhach.MaDon), "Mã đơn", 85),
                 Cot(nameof(DonDatPhongCuaKhach.NgayNhan), "Ngày đến", 100),
                 Cot(nameof(DonDatPhongCuaKhach.NgayTra), "Ngày đi", 100),
-                Cot(nameof(DonDatPhongCuaKhach.SoTien), "Cần trả", 94),
+                Cot(nameof(DonDatPhongCuaKhach.SoTienHienThi), "Số tiền", 94),
                 Cot(nameof(DonDatPhongCuaKhach.TrangThai), "Trạng thái", 120));
             danhSach.Columns[4].DefaultCellStyle.WrapMode = DataGridViewTriState.True;
             danhSach.CellFormatting += DinhDangCot;
@@ -100,14 +102,24 @@ namespace ChuuongTrinhQuanLyKhachSan
             boCuc.Controls.Add(trangThai, 0, 3);
             boCuc.SetColumnSpan(trangThai, 2);
 
-            Shown += async delegate { await TaiDonAsync(); };
+            Shown += async delegate { doiSoat.Start(); await TaiDonAsync(); };
             tai.Click += async delegate { await TaiDonAsync(); };
             tao.Click += async delegate { await CapNhatQrAsync(true); };
             dong.Click += delegate { Close(); };
             CancelButton = dong;
             danhSach.CurrentCellChanged += delegate { if (!dangTai) HienDonHienTai(); };
-            dongHo.Tick += delegate { CapNhatDemNguoc(); };
-            doiSoat.Tick += async delegate { await CapNhatQrAsync(false); };
+            dongHo.Tick += async delegate
+            {
+                CapNhatDemNguoc();
+                if (anhQr.Image == null) await TaiDonAsync(thongBao: false);
+            };
+            doiSoat.Tick += async delegate
+            {
+                if (anhQr.Image != null) await CapNhatQrAsync(false);
+                else if (danhSach.DataSource == null || danhSach.Rows.Cast<DataGridViewRow>()
+                    .Any(hang => (hang.DataBoundItem as DonDatPhongCuaKhach)?.TrangThai == "pending_payment"))
+                    await TaiDonAsync(thongBao: false);
+            };
             HotelSession.AuthenticationLost += KiemTraPhien;
             HotelSession.Authenticated += KiemTraPhien;
             Disposed += delegate
@@ -124,7 +136,8 @@ namespace ChuuongTrinhQuanLyKhachSan
         private bool PhienHopLe => !IsDisposed && phienMo == HotelSession.PhienHienTai
             && HotelSession.CurrentAccount?.LaKhachHang == true;
         private DonDatPhongCuaKhach DonHienTai => danhSach.CurrentRow?.DataBoundItem as DonDatPhongCuaKhach;
-        private bool CoTheTaoQr => DonHienTai?.TrangThai == "pending_payment" && DonHienTai.QrDaBat;
+        private bool CoTheTaoQr => DonHienTai?.TrangThai == "pending_payment"
+            && DonHienTai.QrDaBat && !DonHienTai.DaThanhToan;
 
         private Control TaoPanelQr()
         {
@@ -135,7 +148,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             };
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
-            panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            panel.RowStyles.Add(hangAnhQr);
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 27));
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
             panel.Controls.Add(tieuDeQr, 0, 0);
@@ -163,7 +176,10 @@ namespace ChuuongTrinhQuanLyKhachSan
                 {
                     case "pending_payment": e.Value = "Chờ thanh toán"; break;
                     case "checked_in": e.Value = "Đã nhận phòng"; break;
-                    case "confirmed": e.Value = "Đã xác nhận"; break;
+                    case "confirmed":
+                        var don = danhSach.Rows[e.RowIndex].DataBoundItem as DonDatPhongCuaKhach;
+                        e.Value = don?.DaThanhToan == true ? "Đã thanh toán" : "Đã xác nhận";
+                        break;
                     case "cancelled": e.Value = "Đã hủy"; break;
                     case "expired": e.Value = "Hết hạn giữ chỗ"; break;
                 }
@@ -183,17 +199,27 @@ namespace ChuuongTrinhQuanLyKhachSan
             }
         }
 
-        private async Task TaiDonAsync()
+        private Task TaiDonAsync(bool thongBao = true)
         {
-            await XuLyAsync("Đang tải các đơn đặt phòng…", async () =>
+            return XuLyAsync(thongBao ? "Đang tải các đơn đặt phòng…" : null,
+                () => NapDanhSachAsync(DonHienTai?.Id));
+        }
+
+        private async Task NapDanhSachAsync(int? maDonDangChon)
+        {
+            var cacDon = await DichVuThanhToan.DocDonDatPhongCuaKhachAsync();
+            if (!PhienHopLe) return;
+            if (cacDon == null) throw new InvalidOperationException("Chưa đọc được danh sách đơn đặt phòng.");
+            int hangDau = danhSach.FirstDisplayedScrollingRowIndex;
+            danhSach.DataSource = cacDon;
+            if (maDonDangChon.HasValue)
             {
-                XoaQr();
-                danhSach.DataSource = null;
-                var cacDon = await DichVuThanhToan.DocDonDatPhongCuaKhachAsync();
-                if (!PhienHopLe) return;
-                danhSach.DataSource = cacDon;
-                HienDonHienTai();
-            });
+                int viTri = cacDon.FindIndex(don => don.Id == maDonDangChon.Value);
+                if (viTri >= 0) danhSach.CurrentCell = danhSach.Rows[viTri].Cells[0];
+            }
+            if (hangDau >= 0 && hangDau < danhSach.Rows.Count)
+                danhSach.FirstDisplayedScrollingRowIndex = hangDau;
+            HienDonHienTai();
         }
 
         private async Task CapNhatQrAsync(bool tao)
@@ -216,7 +242,9 @@ namespace ChuuongTrinhQuanLyKhachSan
                     || hetHan - gioMayChu <= thoiGianGoi.Elapsed)
                 {
                     XoaQr();
-                    trangThai.Text = "Mã đã hết hiệu lực. Bấm Tải lại để xem trạng thái đơn.";
+                    await NapDanhSachAsync(don.Id);
+                    if (PhienHopLe && DonHienTai?.Id == don.Id && CoTheTaoQr)
+                        trangThai.Text = "Mã QR không còn hiệu lực. Hãy kiểm tra lại trước khi chuyển khoản.";
                     return;
                 }
 
@@ -230,11 +258,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                     + qr.TenNguoiNhan + Environment.NewLine + "Nội dung: " + qr.MaThanhToan;
                 trangThai.Text = "Đơn " + qr.MaDon + " · Kiểm tra người nhận, số tiền và giữ nguyên nội dung chuyển khoản.";
                 CapNhatDemNguoc();
-                if (anhQr.Image != null)
-                {
-                    dongHo.Start();
-                    doiSoat.Start();
-                }
+                if (anhQr.Image != null) dongHo.Start();
             });
         }
 
@@ -248,8 +272,8 @@ namespace ChuuongTrinhQuanLyKhachSan
             catch (Exception ex)
             {
                 if (!PhienHopLe) return;
-                XoaQr();
-                trangThai.Text = ex.Message;
+                if (DonHienTai?.DaThanhToan != true) XoaQr();
+                trangThai.Text = "Chưa cập nhật được dữ liệu. " + ex.Message;
             }
             finally
             {
@@ -263,10 +287,32 @@ namespace ChuuongTrinhQuanLyKhachSan
             XoaQr();
             var don = DonHienTai;
             if (don == null) trangThai.Text = "Bạn chưa có đơn đặt phòng.";
+            else if (don.DaThanhToan) HienXacNhanThanhToan(don);
+            else if (don.TrangThai == "expired") trangThai.Text = "Đã hết thời hạn giữ chỗ.";
+            else if (don.TrangThai == "cancelled") trangThai.Text = "Đơn đặt phòng đã bị hủy.";
             else if (don.TrangThai != "pending_payment") trangThai.Text = "Đơn này hiện không chờ thanh toán.";
             else if (!don.QrDaBat) trangThai.Text = "Thanh toán VietQR cho đặt phòng chưa được bật.";
             else trangThai.Text = "Bấm Tạo mã VietQR để xem thông tin chuyển khoản.";
             CapNhatNut();
+        }
+
+        private void HienXacNhanThanhToan(DonDatPhongCuaKhach don)
+        {
+            tieuDeQr.Text = "Đã thanh toán";
+            anhQr.Visible = false;
+            hangAnhQr.SizeType = SizeType.Absolute;
+            hangAnhQr.Height = 12;
+            demNguoc.ForeColor = UiTheme.Primary;
+            demNguoc.Text = "Đã nhận " + UiTheme.Money(don.SoTienDaTra.Value);
+            thongTinQr.AccessibleName = "Chi tiết thanh toán";
+            thongTinQr.Text = "Mã đơn: " + don.MaDon;
+            if (DateTimeOffset.TryParse(don.ThanhToanLuc, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal, out DateTimeOffset lucNhan))
+                thongTinQr.AppendText(Environment.NewLine + "Nhận lúc: " + lucNhan.ToOffset(TimeSpan.FromHours(7))
+                    .ToString("HH:mm · dd/MM/yyyy", CultureInfo.InvariantCulture));
+            trangThai.Text = don.TrangThai == "cancelled"
+                ? "Đơn đã hủy. Vui lòng liên hệ khách sạn về khoản đã thanh toán."
+                : "SePay đã xác nhận khoản thanh toán cho đơn " + don.MaDon + ".";
         }
 
         private void CapNhatNut()
@@ -283,7 +329,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             if (conLai <= TimeSpan.Zero)
             {
                 XoaQr();
-                trangThai.Text = "Đã hết thời hạn giữ chỗ. Bấm Tải lại để xem trạng thái đơn.";
+                trangThai.Text = "Đang kiểm tra trạng thái đơn…";
                 return;
             }
             demNguoc.Text = "Còn " + (int)conLai.TotalMinutes + ":" + conLai.Seconds.ToString("00");
@@ -292,11 +338,15 @@ namespace ChuuongTrinhQuanLyKhachSan
         private void XoaQr()
         {
             dongHo.Stop();
-            doiSoat.Stop();
             dongHoYeuCau = null;
             noiDungDangHien = null;
             DoiAnhQr(null);
             demNguoc.Text = "";
+            demNguoc.ForeColor = UiTheme.Ink;
+            hangAnhQr.SizeType = SizeType.Percent;
+            hangAnhQr.Height = 100;
+            anhQr.Visible = true;
+            thongTinQr.AccessibleName = "Thông tin chuyển khoản";
             thongTinQr.Clear();
             tieuDeQr.Text = "VietQR";
         }

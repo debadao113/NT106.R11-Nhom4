@@ -7,6 +7,10 @@ namespace HotelData
         public string NgayNhan { get; set; }
         public string NgayTra { get; set; }
         public long? SoTien { get; set; }
+        public long? SoTienDaTra { get; set; }
+        public string ThanhToanLuc { get; set; }
+        public bool DaThanhToan => SoTienDaTra.GetValueOrDefault() > 0;
+        public long? SoTienHienThi => SoTienDaTra ?? SoTien;
         public string TrangThai { get; set; }
         public bool QrDaBat { get; set; }
     }
