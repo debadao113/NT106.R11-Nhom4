@@ -84,7 +84,12 @@ namespace ChuuongTrinhQuanLyKhachSan
                 return;
             try
             {
-                BeginInvoke(new Action(UpdateAccountTitle));
+                BeginInvoke(new Action(() =>
+                {
+                    if (IsDisposed) return;
+                    if (HotelSession.CurrentAccount == null) Close();
+                    else UpdateAccountTitle();
+                }));
             }
             catch (InvalidOperationException)
             {

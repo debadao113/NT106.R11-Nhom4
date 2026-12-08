@@ -113,6 +113,7 @@
     <Compile Include="Models\StaffAccount.cs" />
     <Compile Include="Models\AdminRegistration.cs" />
     <Compile Include="Infrastructure\SupabaseClient.cs" />
+    <Compile Include="Infrastructure\KetNoiRealtime.cs" />
     <Compile Include="Infrastructure\SupabaseSettings.cs" />
     <Compile Include="Services\HotelServices.cs" />
     <Compile Include="Services\HotelSession.cs" />

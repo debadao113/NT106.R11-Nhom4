@@ -8,9 +8,11 @@
 - Supabase Auth: đăng nhập bằng email hoặc tên tài khoản nhân viên, tự làm mới phiên. Ghi nhớ đăng nhập mã hóa refresh token bằng Windows DPAPI, không lưu mật khẩu.
 - Supabase PostgreSQL: database chung cho cả nhóm.
 - HTTPS REST API bằng HttpClient; phân quyền bằng RLS và các hàm PostgreSQL.
+- Supabase Realtime Broadcast qua WebSocket bảo mật để các client cập nhật dữ liệu theo quyền.
 
 ```text
 WinForms → HTTPS → Supabase Auth / Data API → PostgreSQL
+WinForms ← WSS ← Realtime Broadcast ← Trigger PostgreSQL
 ```
 
 Chỉ còn **một project WinForms**. Không cần cài SQL Server, chạy server TCP hay máy ảo.
@@ -39,7 +41,7 @@ Mở `ChuuongTrinhQuanLyKhachSan.sln`, chạy project cùng tên, đăng nhập 
 | `UI/` | Màu sắc, thành phần dùng chung, tổng quan, lịch tải lại dữ liệu |
 | `Models/` | Kiểu dữ liệu phòng, khách, nhân viên và người đăng nhập |
 | `Services/` | Đăng nhập/phiên và thao tác nghiệp vụ |
-| `Infrastructure/` | Đọc cấu hình, HTTP, xử lý lỗi Supabase |
+| `Infrastructure/` | Đọc cấu hình, HTTP, WebSocket Realtime, xử lý lỗi Supabase |
 | `supabase/migrations/` | Schema, quyền truy cập, giao dịch nhận/trả phòng |
 | `scripts/` | Cấu hình, build và chuyển dữ liệu cũ |
 
@@ -55,14 +57,17 @@ Khi thêm tính năng: thêm model nếu cần → service gọi API → View hi
 - Nhận phòng khóa bản ghi phòng và có chỉ mục chống hai lượt lưu trú đang hoạt động trên một phòng. Trả phòng kiểm tra ngày trong cùng giao dịch.
 - Giá lưu trú được chụp tại lúc nhận phòng. Trả phòng chuyển phòng sang **Cần dọn**. Sau khi đánh dấu **Đã dọn**, phòng có thể nhận khách tiếp. Phòng có lịch sử lưu trú được giữ lại trong danh mục.
 - Số điện thoại là chuỗi để giữ số 0 đầu.
-- Màn hình đang mở cập nhật mỗi 15 giây; thay đổi trong cùng app cập nhật ngay qua sự kiện. Đây là polling, chưa dùng Realtime WebSocket.
+- Màn hình đang mở nhận thông báo Realtime và tự tải lại qua API. Khi mất WebSocket, tự tải mỗi 15 giây; khi kết nối tốt, đối soát mỗi 60 giây. Khi kết nối lại, tải bù dữ liệu đã bỏ lỡ.
 - Thao tác ghi không được tự retry khi lỗi mạng. Tải lại và kiểm tra kết quả trước khi gửi lại.
 
 Xem [tạo admin từ app](docs/ADMIN_ACCOUNTS.md).
 
 Xem [database, phân quyền ba vai trò và API mới](docs/PHAN_QUYEN_VA_DATABASE.md).
 Project nhóm đã triển khai migration 004. Áp dụng các migration còn thiếu theo thứ tự,
-gồm `005_xac_thuc_va_tai_khoan.sql` và `006_quan_ly_phong.sql`. Build app không tự áp dụng migration.
+gồm `005_xac_thuc_va_tai_khoan.sql`, `006_quan_ly_phong.sql`, `007_nhan_phong.sql`
+và `008_dong_bo_realtime.sql`. Build app không tự áp dụng migration.
+
+Xem [luồng Realtime, phân quyền kênh và cách kiểm tra bằng hai client](docs/REALTIME.md).
 
 ## Xác thực và quản lý tài khoản
 
