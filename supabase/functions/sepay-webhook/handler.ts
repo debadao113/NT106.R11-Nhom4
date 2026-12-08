@@ -17,7 +17,7 @@ class WebhookError extends Error {
 
 const gioiHanBody = 16 * 1024;
 const mauKhoa = /^[A-Za-z0-9_-]{32,128}$/;
-const mauMaThanhToan = /^HD[A-F0-9]{16}$/;
+const mauMaThanhToan = /^(?:HD|DP)[A-F0-9]{16}$/;
 const traJson = (status: number, success: boolean) => new Response(JSON.stringify({ success }), {
   status,
   headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -89,7 +89,7 @@ function gioVietNamSangUtc(value: unknown): string {
 
 function layMaThanhToan(body: Record<string, unknown>): string | null {
   const noiDung = chuoi(body.content, 4000, true).toUpperCase();
-  const cacMa = new Set([...noiDung.matchAll(/(?<![A-Z0-9])HD[A-F0-9]{16}(?![A-Z0-9])/g)].map(m => m[0]));
+  const cacMa = new Set([...noiDung.matchAll(/(?<![A-Z0-9])(?:HD|DP)[A-F0-9]{16}(?![A-Z0-9])/g)].map(m => m[0]));
   if (cacMa.size > 1) throw new WebhookError(400);
   const ma = cacMa.size === 1 ? [...cacMa][0] : null;
   const code = body.code == null ? "" : chuoi(body.code, 100, true).trim().toUpperCase();
