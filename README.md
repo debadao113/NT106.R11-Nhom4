@@ -118,7 +118,7 @@ Trong cửa sổ **Thanh toán bằng VietQR**, bấm **Màn hình khách**:
 
 - Máy có nhiều màn hình: mở toàn màn hình trên một màn hình khác với cửa sổ lễ tân.
   Đặt Windows ở chế độ **Extend/Mở rộng** để hai màn hình có nội dung riêng.
-- Máy có một màn hình: mở cửa sổ **CHẾ ĐỘ XEM THỬ**, có thể thay đổi kích thước.
+- Máy có một màn hình: mở cửa sổ khách có thể thay đổi kích thước ngay trên máy.
 - Hiển thị số tiền, ngân hàng, người nhận, nội dung chuyển khoản và đếm ngược.
   Kết quả thanh toán dùng chung dữ liệu với cửa sổ lễ tân; không tạo thêm giao dịch.
 - Khi hết hạn, hủy hoặc không kiểm tra được yêu cầu, mã QR được ẩn. Chỉ hiện

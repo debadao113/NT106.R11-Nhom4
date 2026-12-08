@@ -28,8 +28,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             set
             {
                 laBanXemThu = value;
-                lblXemThu.Visible = value;
-                Text = value ? "HotelDesk | Xem thử màn hình khách" : "HotelDesk | Màn hình khách";
+                Text = "HotelDesk | Màn hình khách";
             }
         }
 
@@ -143,7 +142,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         {
             if (lblSoTien.ClientSize.Width <= 0) return;
             float coChu = 36F;
-            while (coChu > 18F)
+            while (coChu > 14F)
             {
                 using (var fontThu = new Font("Segoe UI", coChu, FontStyle.Bold))
                 {
