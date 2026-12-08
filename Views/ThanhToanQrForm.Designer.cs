@@ -47,6 +47,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             btnTaiLai = new Guna2Button();
             btnTaoMoi = new Guna2Button();
             btnHuy = new Guna2Button();
+            btnManHinhKhach = new Guna2Button();
             btnDong = new Guna2Button();
             SuspendLayout();
             boCuc.SuspendLayout();
@@ -239,17 +240,19 @@ namespace ChuuongTrinhQuanLyKhachSan
             lblKetNoi.ForeColor = Color.FromArgb(100, 105, 110);
             lblKetNoi.Font = new Font("Segoe UI", 9F);
             thaoTac.Dock = DockStyle.Fill;
-            thaoTac.ColumnCount = 4;
+            thaoTac.ColumnCount = 5;
             thaoTac.RowCount = 1;
-            thaoTac.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            thaoTac.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            thaoTac.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            thaoTac.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            thaoTac.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
+            thaoTac.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
+            thaoTac.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
+            thaoTac.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
+            thaoTac.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
             thaoTac.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             thaoTac.Controls.Add(btnTaiLai, 0, 0);
             thaoTac.Controls.Add(btnTaoMoi, 1, 0);
             thaoTac.Controls.Add(btnHuy, 2, 0);
-            thaoTac.Controls.Add(btnDong, 3, 0);
+            thaoTac.Controls.Add(btnManHinhKhach, 3, 0);
+            thaoTac.Controls.Add(btnDong, 4, 0);
             btnTaiLai.Name = "btnTaiLai";
             btnTaiLai.Dock = DockStyle.Fill;
             btnTaiLai.Text = "Tải lại";
@@ -278,6 +281,17 @@ namespace ChuuongTrinhQuanLyKhachSan
             btnHuy.FillColor = Color.White;
             btnHuy.ForeColor = Color.FromArgb(24, 24, 24);
             btnHuy.TabIndex = 6;
+            btnManHinhKhach.Name = "btnManHinhKhach";
+            btnManHinhKhach.Dock = DockStyle.Fill;
+            btnManHinhKhach.Text = "Màn hình khách";
+            btnManHinhKhach.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            btnManHinhKhach.BorderRadius = 7;
+            btnManHinhKhach.BorderThickness = 1;
+            btnManHinhKhach.BorderColor = Color.FromArgb(0, 120, 212);
+            btnManHinhKhach.FillColor = Color.FromArgb(235, 246, 255);
+            btnManHinhKhach.ForeColor = Color.FromArgb(0, 120, 212);
+            btnManHinhKhach.TabIndex = 7;
+            btnManHinhKhach.AccessibleDescription = "Mở trên màn hình khác; xem thử trong cửa sổ nếu máy chỉ có một màn hình.";
             btnDong.Name = "btnDong";
             btnDong.Dock = DockStyle.Fill;
             btnDong.Text = "Đóng";
@@ -287,7 +301,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             btnDong.BorderColor = Color.FromArgb(221, 231, 239);
             btnDong.FillColor = Color.White;
             btnDong.ForeColor = Color.FromArgb(24, 24, 24);
-            btnDong.TabIndex = 7;
+            btnDong.TabIndex = 8;
             AcceptButton = btnTaiLai;
             CancelButton = btnDong;
             AutoScaleDimensions = new SizeF(7F, 17F);
@@ -317,6 +331,6 @@ namespace ChuuongTrinhQuanLyKhachSan
         private Label lblNganHang, lblTaiKhoan, lblNguoiNhan, lblNoiDung, lblLuuY, lblTrangThai, lblGhiChu, lblKetNoi;
         private Panel vungMaQr;
         private Guna2TextBox txtNganHang, txtTaiKhoan, txtNguoiNhan, txtNoiDung, txtXacNhan;
-        private Guna2Button btnTaiLai, btnTaoMoi, btnHuy, btnDong;
+        private Guna2Button btnTaiLai, btnTaoMoi, btnHuy, btnManHinhKhach, btnDong;
     }
 }

@@ -39,10 +39,13 @@ namespace ChuuongTrinhQuanLyKhachSan
                 if (yeuCau == null || (yeuCau.TrangThai != "het_han" && yeuCau.TrangThai != "da_huy")) return;
                 yeuCau = null;
                 maYeuCau = Guid.NewGuid();
+                XoaAnhQr();
                 await TaiLaiAsync();
             };
             btnHuy.Click += async delegate { await HuyAsync(); };
             btnDong.Click += delegate { Close(); };
+            btnManHinhKhach.Click += delegate { BatTatManHinhKhach(); };
+            FormClosed += delegate { DongManHinhKhach(); };
             dongHo.Tick += delegate { CapNhatDemNguoc(); };
             taiDinhKy.Tick += delegate { HenTaiLai(); };
             gomThongBao.Tick += async delegate { gomThongBao.Stop(); await TaiLaiAsync(); };
@@ -59,6 +62,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                 dongHo.Dispose();
                 taiDinhKy.Dispose();
                 gomThongBao.Dispose();
+                DongManHinhKhach();
                 XoaAnhQr();
             };
             dongHo.Start();
@@ -196,6 +200,12 @@ namespace ChuuongTrinhQuanLyKhachSan
 
         private void CapNhatDemNguoc()
         {
+            CapNhatThoiHan();
+            DongBoManHinhKhach();
+        }
+
+        private void CapNhatThoiHan()
+        {
             if (yeuCau == null) return;
             if (DaThanhToan) { lblHetHan.Text = "Thông tin do máy chủ xác nhận."; return; }
             if (yeuCau.TrangThai != "cho_thanh_toan") { lblHetHan.Text = TenTrangThai(yeuCau.TrangThai); return; }
@@ -246,6 +256,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             btnTaiLai.Enabled = !dangTai && maLuuTru > 0 && PhienHopLe;
             btnHuy.Enabled = !dangTai && PhienHopLe && yeuCau?.TrangThai == "cho_thanh_toan";
             btnTaoMoi.Enabled = !dangTai && PhienHopLe && (yeuCau?.TrangThai == "het_han" || yeuCau?.TrangThai == "da_huy");
+            CapNhatNutManHinhKhach();
         }
 
         private void HienGhiChu(string ghiChu)
@@ -262,7 +273,13 @@ namespace ChuuongTrinhQuanLyKhachSan
             lblKetNoi.Text = DaThanhToan ? "Đã lưu xác nhận trên máy chủ · Có thể đóng cửa sổ"
                 : HotelSession.RealtimeDaKetNoi ? "Đồng bộ trực tiếp · Kiểm tra lại mỗi 15 giây" : "Tự kiểm tra trạng thái mỗi 15 giây";
         }
-        private void XoaAnhQr() { var anhCu = anhQr.Image; anhQr.Image = null; anhCu?.Dispose(); }
+        private void XoaAnhQr()
+        {
+            var anhCu = anhQr.Image;
+            anhQr.Image = null;
+            anhCu?.Dispose();
+            DongBoManHinhKhach();
+        }
         private static string DinhDangNgay(string ngay) { DateTime giaTri; return DateTime.TryParse(ngay, out giaTri) ? giaTri.ToString("dd/MM/yyyy") : ngay; }
         private static string DinhDangThoiGian(string thoiGian)
         {

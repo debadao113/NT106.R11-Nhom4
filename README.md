@@ -112,6 +112,24 @@ Không có RPC cho client tự đặt trạng thái thành công.
 
 Tham khảo định dạng: [VietQR](https://www.vietqr.io/generate).
 
+### Màn hình QR dành cho khách tại quầy
+
+Trong cửa sổ **Thanh toán bằng VietQR**, bấm **Màn hình khách**:
+
+- Máy có nhiều màn hình: mở toàn màn hình trên một màn hình khác với cửa sổ lễ tân.
+  Đặt Windows ở chế độ **Extend/Mở rộng** để hai màn hình có nội dung riêng.
+- Máy có một màn hình: mở cửa sổ khách có thể thay đổi kích thước ngay trên máy.
+- Hiển thị số tiền, ngân hàng, người nhận, nội dung chuyển khoản và đếm ngược.
+  Kết quả thanh toán dùng chung dữ liệu với cửa sổ lễ tân; không tạo thêm giao dịch.
+- Khi hết hạn, hủy hoặc không kiểm tra được yêu cầu, mã QR được ẩn. Chỉ hiện
+  **ĐÃ THANH TOÁN** khi máy chủ trả về trạng thái đã thanh toán.
+- Bấm **Ẩn màn hình khách** hoặc nhấn **Esc** trên cửa sổ khách để đóng.
+  Đóng cửa sổ lễ tân hoặc mất phiên đăng nhập cũng đóng cửa sổ khách.
+- Khi tháo màn hình phụ, cửa sổ chuyển về chế độ xem thử trên màn hình còn lại.
+
+Tính năng dùng lại yêu cầu VietQR và Realtime hiện có; không cần migration hay
+Edge Function mới. Form `Views/ManHinhKhachQrForm.cs` có file Designer riêng.
+
 ## Xác nhận thanh toán bằng webhook SePay
 
 Migration `010_xac_nhan_thanh_toan.sql` và Edge Function `sepay-webhook` tiếp nhận
