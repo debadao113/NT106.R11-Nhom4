@@ -1,5 +1,29 @@
 namespace HotelData
 {
+    public sealed class DonDatPhongCuaKhach
+    {
+        public int Id { get; set; }
+        public string MaDon { get; set; }
+        public string NgayNhan { get; set; }
+        public string NgayTra { get; set; }
+        public long? SoTien { get; set; }
+        public string TrangThai { get; set; }
+        public bool QrDaBat { get; set; }
+    }
+
+    public sealed class VietQrDatPhong
+    {
+        public string MaDon { get; set; }
+        public string MaThanhToan { get; set; }
+        public long SoTien { get; set; }
+        public string TenNganHang { get; set; }
+        public string SoTaiKhoan { get; set; }
+        public string TenNguoiNhan { get; set; }
+        public string HetHanLuc { get; set; }
+        public string GioMayChu { get; set; }
+        public string NoiDungQr { get; set; }
+    }
+
     public sealed class EmailThanhToan
     {
         public string YeuCauId { get; set; }

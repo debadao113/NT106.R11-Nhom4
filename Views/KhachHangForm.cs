@@ -46,8 +46,9 @@ namespace ChuuongTrinhQuanLyKhachSan
             var lamMoi = UiTheme.Button("Làm mới", true);
             nutLamMoi = lamMoi;
             var hoSo = UiTheme.Button("Hồ sơ cá nhân");
+            var donDatPhong = UiTheme.Button("Đơn đặt phòng");
             var dangXuat = UiTheme.Button("Đăng xuất");
-            thaoTac.Controls.AddRange(new Control[] { lamMoi, hoSo, dangXuat });
+            thaoTac.Controls.AddRange(new Control[] { lamMoi, donDatPhong, hoSo, dangXuat });
             boCuc.Controls.Add(thaoTac, 0, 1);
 
             UiTheme.StyleGrid(danhMuc);
@@ -73,6 +74,11 @@ namespace ChuuongTrinhQuanLyKhachSan
 
             Shown += async delegate { await TaiDanhMucAsync(lamMoi); };
             lamMoi.Click += async delegate { await TaiDanhMucAsync(lamMoi); };
+            donDatPhong.Click += delegate
+            {
+                if (HotelSession.CurrentAccount?.LaKhachHang != true) return;
+                using (var cuaSo = new DonDatPhongCuaKhachForm()) cuaSo.ShowDialog(this);
+            };
             hoSo.Click += async delegate
             {
                 using (var cuaSo = new HoSoCaNhanForm())
