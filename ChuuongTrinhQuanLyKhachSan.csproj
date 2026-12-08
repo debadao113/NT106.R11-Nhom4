@@ -124,6 +124,7 @@
     <Compile Include="Views\ThanhToanQrForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\ThanhToanQrForm.Designer.cs"><DependentUpon>ThanhToanQrForm.cs</DependentUpon></Compile>
     <Compile Include="Views\ThanhToanQrForm.ManHinhKhach.cs"><DependentUpon>ThanhToanQrForm.cs</DependentUpon></Compile>
+    <Compile Include="Views\ThanhToanQrForm.Email.cs"><DependentUpon>ThanhToanQrForm.cs</DependentUpon></Compile>
     <Compile Include="Views\ManHinhKhachQrForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\ManHinhKhachQrForm.Designer.cs"><DependentUpon>ManHinhKhachQrForm.cs</DependentUpon></Compile>
     <Compile Include="Views\CauHinhThanhToanForm.cs"><SubType>Form</SubType></Compile>

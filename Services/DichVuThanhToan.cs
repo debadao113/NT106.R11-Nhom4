@@ -1,6 +1,8 @@
 using System;
 using System.Net;
 using System.Net.Http;
+using System.Net.Mail;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace HotelData
@@ -39,6 +41,74 @@ namespace HotelData
         public static Task<YeuCauThanhToan> HuyYeuCauAsync(string id)
         {
             return GoiAsync<YeuCauThanhToan>("huy_yeu_cau_thanh_toan", new { p_id = MaHopLe(id) });
+        }
+
+        public static Task<EmailThanhToan> DocEmailAsync(string id)
+        {
+            return GoiEmailAsync("doc_email_thanh_toan", new { p_yeu_cau_id = MaHopLe(id) });
+        }
+
+        public static Task<EmailThanhToan> LuuEmailAsync(string id, string email)
+        {
+            return GoiEmailAsync("luu_email_thanh_toan", new
+            {
+                p_yeu_cau_id = MaHopLe(id), p_email = KiemTraEmail(email)
+            });
+        }
+
+        public static Task<EmailThanhToan> YeuCauGuiLaiEmailAsync(string id, bool xacNhanGuiLai)
+        {
+            return GoiEmailAsync("yeu_cau_gui_lai_email_thanh_toan", new
+            {
+                p_yeu_cau_id = MaHopLe(id), p_xac_nhan_gui_lai = xacNhanGuiLai
+            });
+        }
+
+        public static async Task ThuGuiEmailAsync(string id)
+        {
+            try
+            {
+                await HotelSession.SendAsync<object>(HttpMethod.Post, "functions/v1/gui-email-thanh-toan",
+                    new { YeuCauId = MaHopLe(id) }).ConfigureAwait(false);
+            }
+            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.ServiceUnavailable
+                || ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new InvalidOperationException("Dịch vụ gửi email chưa sẵn sàng. Quản trị viên cần kiểm tra cấu hình Gmail và Edge Function gửi thư.", ex);
+            }
+        }
+
+        public static string KiemTraEmail(string email)
+        {
+            foreach (char kyTu in email ?? "")
+                if (kyTu < 32 || kyTu > 126)
+                    throw new ArgumentException("Email chỉ được chứa ký tự không dấu, không chứa ký tự xuống dòng.");
+            string diaChi = (email ?? "").Trim().ToLowerInvariant();
+            if (diaChi == "") return "";
+            const string mauEmail = @"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+([.][A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?([.][A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$";
+            if (diaChi.Length > 254 || diaChi.IndexOf('@') > 64 || !Regex.IsMatch(diaChi, mauEmail))
+                throw new ArgumentException("Email chưa hợp lệ. Nhập một địa chỉ email không dấu, tối đa 254 ký tự.");
+            try
+            {
+                var kiemTra = new MailAddress(diaChi);
+                if (kiemTra.Address != diaChi || kiemTra.DisplayName != "") throw new FormatException();
+            }
+            catch (FormatException) { throw new ArgumentException("Email chưa hợp lệ. Chỉ nhập địa chỉ, không kèm tên người nhận."); }
+            return diaChi;
+        }
+
+        private static async Task<EmailThanhToan> GoiEmailAsync(string ham, object duLieu)
+        {
+            try
+            {
+                return await HotelSession.SendAsync<EmailThanhToan>(HttpMethod.Post,
+                    "rest/v1/rpc/" + ham, duLieu).ConfigureAwait(false);
+            }
+            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound
+                && ex.Message.IndexOf("function", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                throw new InvalidOperationException("Chưa có chức năng email thanh toán trên Supabase. Cần triển khai migration 011.", ex);
+            }
         }
 
         private static Guid MaHopLe(string id)
