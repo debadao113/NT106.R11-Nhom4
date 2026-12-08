@@ -300,7 +300,7 @@ namespace HotelData
                 if (chuDe == "RESYNC")
                 {
                     // Broadcast không phát lại tin đã bỏ lỡ khi mất mạng.
-                    foreach (string muc in new[] { "ROOMS_CHANGED", "CUSTOMERS_CHANGED", "EMPLOYEES_CHANGED", "ACCOUNTS_CHANGED", "BOOKINGS_CHANGED" })
+                    foreach (string muc in new[] { "ROOMS_CHANGED", "CUSTOMERS_CHANGED", "EMPLOYEES_CHANGED", "ACCOUNTS_CHANGED", "BOOKINGS_CHANGED", "PAYMENTS_CHANGED" })
                         NotifyChanged(muc);
                 }
                 else if (chuDe != "PROFILE_CHANGED") NotifyChanged(chuDe);
