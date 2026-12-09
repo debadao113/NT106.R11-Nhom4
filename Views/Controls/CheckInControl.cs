@@ -139,7 +139,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
         private void txtRoomNo_SelectedIndexChanged(object sender, EventArgs e)
         {
             var room = SelectedRoom;
-            txtPrice.Text = room == null ? "" : UiTheme.Money(room.Price);
+            txtPrice.Text = room == null ? "" : UiTheme.Money(booking?.NightlyPrice ?? room.Price);
         }
 
         private async Task FindBookingAsync()
@@ -227,10 +227,11 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
                 return;
             }
 
+            long nightlyPrice = booking?.NightlyPrice ?? room.Price;
             var customer = new CheckInRequest
             {
                 RoomId = room.Id,
-                ExpectedPrice = room.Price,
+                ExpectedPrice = nightlyPrice,
                 BookingCode = booking?.Code,
                 Name = name,
                 Phone = phone,
@@ -241,7 +242,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
                 Address = txtAddress.Text.Trim(),
                 CheckIn = checkIn.ToString(IsoDate, CultureInfo.InvariantCulture)
             };
-            string summary = $"Khách: {name}\nPhòng: {room.Number}\nNgày nhận: {checkIn:dd/MM/yyyy}\nGiá mỗi đêm: {UiTheme.Money(room.Price)}";
+            string summary = $"Khách: {name}\nPhòng: {room.Number}\nNgày nhận: {checkIn:dd/MM/yyyy}\nGiá mỗi đêm: {UiTheme.Money(nightlyPrice)}";
             if (booking != null) summary += "\nMã đặt phòng: " + booking.Code;
             if (MessageBox.Show(this, summary, "Xác nhận nhận phòng", MessageBoxButtons.OKCancel,
                 MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;

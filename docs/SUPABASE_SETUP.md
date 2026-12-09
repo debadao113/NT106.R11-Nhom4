@@ -13,20 +13,24 @@
 
 1. Mở https://supabase.com/dashboard và tạo project trong tài khoản của nhóm.
 2. Chọn gói Free nếu phù hợp; tự đặt và giữ mật khẩu database. Không đưa mật khẩu vào mã nguồn.
-3. Project mới chạy các migration trong `supabase/migrations` theo thứ tự số, đến `016_dat_phong_online.sql`. Với project đang dùng, chỉ chạy các migration còn thiếu. Xem [phân quyền](PHAN_QUYEN_VA_DATABASE.md) và [xác thực/tài khoản](XAC_THUC_VA_TAI_KHOAN.md).
+3. Project mới chạy các migration trong `supabase/migrations` theo thứ tự số, đến `017_gia_nhan_phong_theo_don.sql`. Với project đang dùng, chỉ chạy các migration còn thiếu. Xem [phân quyền](PHAN_QUYEN_VA_DATABASE.md) và [xác thực/tài khoản](XAC_THUC_VA_TAI_KHOAN.md).
 4. Lấy Project URL và publishable key tại phần API của project. Có thể dùng anon key cũ; không dùng `service_role` hoặc secret key.
 
 Project URL và public key xác định project, không cấp quyền quản trị. Quyền đọc/ghi được kiểm soát bởi JWT của người đăng nhập, RLS và các hàm nghiệp vụ.
 
 ### Chạy thử đặt phòng online
 
-1. Trên project thử nghiệm đã áp dụng migration 015, tạo một phòng sạch, còn trống, có giá lớn hơn 0. Đăng nhập app bằng tài khoản khách rồi chọn **Tìm và đặt phòng**.
+Migration `015_email_xac_nhan_dat_phong.sql` là phần email. Nếu project từng chạy bản đặt phòng mang số 015 cũ, kiểm tra xem bảng `public.email_xac_nhan_thanh_toan` đã có cột `ma_dat_phong` hay chưa. Nếu chưa có, áp dụng file 015 **email** trước. Bản `016_dat_phong_online.sql` hiện tại chạy lại được trên schema đã có bản đặt phòng cũ và giữ nguyên các đơn hiện có. Sau đó áp dụng `017_gia_nhan_phong_theo_don.sql`.
+
+1. Trên project thử nghiệm đã áp dụng migration 016, tạo một phòng sạch, còn trống, có giá lớn hơn 0. Đăng nhập app bằng tài khoản khách rồi chọn **Tìm và đặt phòng**.
 2. Chọn ngày đến và ngày đi, tìm phòng, nhập họ tên và điện thoại mẫu. Bấm **Giữ chỗ** rồi xác nhận. Đơn xuất hiện trong **Đơn đặt phòng của tôi**, cùng tổng tiền và hạn giữ chỗ 15 phút.
 3. Dùng tài khoản khách thứ hai để tìm lại cùng khoảng ngày. Phòng vừa giữ không còn trong kết quả. Hủy đơn bằng tài khoản thứ nhất để phòng xuất hiện lại, hoặc chờ hết hạn. Đơn đã thanh toán cần liên hệ khách sạn để xử lý hủy.
 
 Giá đặt phòng bằng giá mỗi đêm nhân số đêm, do máy chủ chốt. Kết quả tìm phòng loại các phòng còn khách vì lượt lưu trú tại quầy có thể chưa có ngày đi dự kiến. Phòng cần dọn được loại khi tìm phòng đến trong ngày.
 
-Migration 015 giữ nguyên công tắc VietQR đặt phòng hiện có. Khi chưa bật VietQR, vẫn thử được tìm phòng, giữ chỗ và hủy đơn. Với đơn đã thanh toán online, app chặn tạo thêm QR thu toàn bộ tiền phòng tại quầy cho tới khi có luồng khấu trừ tiền đã trả.
+Migration 016 giữ nguyên công tắc VietQR đặt phòng hiện có. Khi chưa bật VietQR, vẫn thử được tìm phòng, giữ chỗ và hủy đơn. Với đơn đã thanh toán online, app chặn tạo thêm QR thu toàn bộ tiền phòng tại quầy cho tới khi có luồng khấu trừ tiền đã trả.
+
+Sau migration 017, nhận phòng theo đơn do tính năng đặt phòng online tạo sẽ dùng giá mỗi đêm đã chốt. Để thử, tạo đơn và xác nhận thanh toán bằng dữ liệu mẫu trên project thử nghiệm, đổi giá danh mục, rồi tra mã và nhận phòng. Giá hiển thị và giá lưu của lượt lưu trú phải khớp giá ban đầu. Nhận tại quầy và đơn cũ chưa có tổng tiền phòng đã chốt vẫn dùng giá hiện tại.
 
 ### Chạy thử Nhận phòng
 

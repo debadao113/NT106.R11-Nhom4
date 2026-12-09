@@ -1,8 +1,9 @@
 begin;
 
-alter table public.room_bookings add column ma_yeu_cau_dat uuid unique;
+-- Bản này từng mang số 015 trước khi migration email được gộp vào develop.
+alter table public.room_bookings add column if not exists ma_yeu_cau_dat uuid unique;
 
-create function private.phong_co_the_dat(p_phong integer, p_ngay_nhan date, p_ngay_tra date, p_luc timestamptz)
+create or replace function private.phong_co_the_dat(p_phong integer, p_ngay_nhan date, p_ngay_tra date, p_luc timestamptz)
 returns boolean language sql stable set search_path = '' as $$
     select not exists (
         select 1 from public.room_bookings d where d.room_id = p_phong
@@ -14,7 +15,7 @@ returns boolean language sql stable set search_path = '' as $$
     );
 $$;
 
-create function private.kiem_tra_ngay_dat_phong(p_ngay_nhan date, p_ngay_tra date)
+create or replace function private.kiem_tra_ngay_dat_phong(p_ngay_nhan date, p_ngay_tra date)
 returns void language plpgsql stable set search_path = '' as $$
 begin
     if p_ngay_nhan is null or p_ngay_tra is null or not isfinite(p_ngay_nhan) or not isfinite(p_ngay_tra)
@@ -25,7 +26,7 @@ begin
 end;
 $$;
 
-create function public.khach_hang_tim_phong_trong(p_ngay_nhan date, p_ngay_tra date)
+create or replace function public.khach_hang_tim_phong_trong(p_ngay_nhan date, p_ngay_tra date)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare luc_tim timestamptz := statement_timestamp();
 begin
@@ -42,7 +43,7 @@ begin
 end;
 $$;
 
-create function public.khach_hang_tao_don_dat_phong(
+create or replace function public.khach_hang_tao_don_dat_phong(
     p_phong integer, p_ngay_nhan date, p_ngay_tra date, p_ten text, p_dien_thoai text,
     p_gia_dem bigint, p_ma_yeu_cau uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -93,7 +94,7 @@ begin
 end;
 $$;
 
-create function public.khach_hang_huy_don_dat_phong(p_ma_dat_phong integer)
+create or replace function public.khach_hang_huy_don_dat_phong(p_ma_dat_phong integer)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare don public.room_bookings;
 begin
@@ -115,7 +116,7 @@ end;
 $$;
 
 -- Giữ chỗ đến hạn cũng phải được tôn trọng khi lễ tân nhận khách tại quầy.
-create function private.kiem_tra_giu_cho_khi_nhan_phong() returns trigger
+create or replace function private.kiem_tra_giu_cho_khi_nhan_phong() returns trigger
 language plpgsql set search_path = '' as $$
 declare hom_nay date;
     luc_nhan timestamptz;
@@ -132,11 +133,12 @@ begin
 end;
 $$;
 
+drop trigger if exists kiem_tra_giu_cho_khi_nhan_phong on public.stays;
 create trigger kiem_tra_giu_cho_khi_nhan_phong before insert on public.stays
     for each row when (new.check_out is null) execute function private.kiem_tra_giu_cho_khi_nhan_phong();
 
 -- Hóa đơn chưa khấu trừ tiền đặt trước. Chặn tạo thêm QR toàn bộ tiền phòng.
-create function private.chan_thu_trung_tien_dat_phong() returns trigger
+create or replace function private.chan_thu_trung_tien_dat_phong() returns trigger
 language plpgsql set search_path = '' as $$
 begin
     if exists(select 1 from public.room_bookings d
@@ -148,6 +150,7 @@ begin
 end;
 $$;
 
+drop trigger if exists chan_thu_trung_tien_dat_phong on public.yeu_cau_thanh_toan;
 create trigger chan_thu_trung_tien_dat_phong before insert on public.yeu_cau_thanh_toan
     for each row execute function private.chan_thu_trung_tien_dat_phong();
 

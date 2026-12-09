@@ -59,7 +59,7 @@ namespace HotelData
             catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound
                 && ex.Message.IndexOf("function", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                throw new InvalidOperationException("Tính năng đặt phòng cần migration 015 trên Supabase.", ex);
+                throw new InvalidOperationException("Tính năng đặt phòng cần migration 016 trên Supabase.", ex);
             }
         }
 

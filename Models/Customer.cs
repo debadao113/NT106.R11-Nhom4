@@ -27,6 +27,7 @@
         public string Phone { get; set; }
         public string ArrivalDate { get; set; }
         public string DepartureDate { get; set; }
+        public long? NightlyPrice { get; set; }
     }
 
     // One record represents one stay, including the room price at check-in.
