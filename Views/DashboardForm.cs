@@ -39,6 +39,13 @@ namespace ChuuongTrinhQuanLyKhachSan
                 }
             };
             navigation.Controls.Add(nutHoSo);
+            var nutChatAi = UiTheme.Button("Chat AI và FAQ");
+            nutChatAi.Margin = btnAccounts.Margin;
+            nutChatAi.Click += delegate
+            {
+                using (var chat = new ChatAiForm()) chat.ShowDialog(this);
+            };
+            navigation.Controls.Add(nutChatAi);
             navigation.SizeChanged += delegate { ResizeMenu(); };
             ResizeMenu();
             overviewPage.CheckInRequested += delegate

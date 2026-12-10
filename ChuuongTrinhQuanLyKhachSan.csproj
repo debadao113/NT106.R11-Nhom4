@@ -61,6 +61,7 @@
     <Compile Include="Views\KhachHangForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\DonDatPhongCuaKhachForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\DatPhongForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="Views\ChatAiForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\HoSoCaNhanForm.Designer.cs"><DependentUpon>HoSoCaNhanForm.cs</DependentUpon></Compile>
     <Compile Include="Views\QuanLyTaiKhoanForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\QuanLyTaiKhoanForm.Designer.cs"><DependentUpon>QuanLyTaiKhoanForm.cs</DependentUpon></Compile>
@@ -133,6 +134,7 @@
     <Compile Include="Views\CauHinhThanhToanForm.Designer.cs"><DependentUpon>CauHinhThanhToanForm.cs</DependentUpon></Compile>
     <Compile Include="Infrastructure\SupabaseSettings.cs" />
     <Compile Include="Services\HotelServices.cs" />
+    <Compile Include="Services\DichVuChatAi.cs" />
     <Compile Include="Services\HotelSession.cs" />
     <Compile Include="Services\LoginIdentity.cs" />
     <Compile Include="Services\RoomService.cs" />

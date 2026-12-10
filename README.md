@@ -84,7 +84,7 @@ Các file kiểm thử đã được gỡ theo yêu cầu; kiểm tra thủ côn
 Project Supabase đã hoạt động, schema và hàm tạo admin đã triển khai. Tài khoản `debadao113@gmail.com` là admin như các admin khác; không có cấp cao hơn. Dữ liệu cũ chưa được nhập sang database mới. Hướng dẫn chuyển dữ liệu và kiểm tra nằm trong [SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Đăng nhập Google và xóa tài khoản vĩnh viễn chưa có trong bản này.
-Chat AI thuộc các bước phát triển tiếp theo. Email xác nhận thanh toán được
+[Chat AI và FAQ](docs/SUPABASE_SETUP.md#chat-ai-và-faq) dùng nội dung FAQ của HotelDesk. Email xác nhận thanh toán được
 triển khai qua hàng đợi và Edge Function; cần cấu hình Gmail riêng để gửi thư.
 
 ## Yêu cầu thanh toán VietQR

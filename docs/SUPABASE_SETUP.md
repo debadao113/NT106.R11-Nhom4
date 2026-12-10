@@ -13,10 +13,18 @@
 
 1. Mở https://supabase.com/dashboard và tạo project trong tài khoản của nhóm.
 2. Chọn gói Free nếu phù hợp; tự đặt và giữ mật khẩu database. Không đưa mật khẩu vào mã nguồn.
-3. Project mới chạy các migration trong `supabase/migrations` theo thứ tự số, đến `017_gia_nhan_phong_theo_don.sql`. Với project đang dùng, chỉ chạy các migration còn thiếu. Xem [phân quyền](PHAN_QUYEN_VA_DATABASE.md) và [xác thực/tài khoản](XAC_THUC_VA_TAI_KHOAN.md).
+3. Project mới chạy các migration trong `supabase/migrations` theo thứ tự số, đến `018_gioi_han_chat_ai.sql`. Với project đang dùng, chỉ chạy các migration còn thiếu. Xem [phân quyền](PHAN_QUYEN_VA_DATABASE.md) và [xác thực/tài khoản](XAC_THUC_VA_TAI_KHOAN.md).
 4. Lấy Project URL và publishable key tại phần API của project. Có thể dùng anon key cũ; không dùng `service_role` hoặc secret key.
 
 Project URL và public key xác định project, không cấp quyền quản trị. Quyền đọc/ghi được kiểm soát bởi JWT của người đăng nhập, RLS và các hàm nghiệp vụ.
+
+### Chat AI và FAQ
+
+1. Áp dụng `018_gioi_han_chat_ai.sql` nếu Supabase nhóm chưa có migration này. Triển khai Edge Function theo cấu hình repo bằng `supabase functions deploy chat-khach-san --project-ref gdsoaqpiwbuwwnceksjt`.
+2. Tạo API key trong [Google AI Studio](https://aistudio.google.com/app/apikey). Trong **Supabase Dashboard → Edge Functions → Secrets**, thêm secret tên `GEMINI_API_KEY` và điền khóa làm giá trị. Edge Function đọc khóa trên Supabase. Khi đổi khóa, chỉ cập nhật giá trị secret. FAQ có sẵn sau bước 1, kể cả khi chưa điền khóa.
+3. Mở **Chat AI và FAQ** bằng tài khoản đang hoạt động. Chọn FAQ **Đặt phòng và giữ chỗ**, sau đó thử hỏi “Phòng được giữ bao nhiêu phút?” và “Viết giúp tôi một bài toán Python”. Câu đầu tự tìm mục phù hợp, câu sau báo ngoài phạm vi.
+
+Gemini 3.5 Flash-Lite chọn một mục trong `supabase/functions/chat-khach-san/faq.ts`. App hiển thị nội dung FAQ đã định sẵn. Lịch sử câu hỏi và câu trả lời nằm trong cửa sổ đang mở. Máy chủ giới hạn 6 lượt gọi AI cho mỗi tài khoản trong 60 giây. Sau khi cập nhật nội dung FAQ, triển khai lại Edge Function. [Tài liệu Gemini API](https://aistudio.google.com/api-reference/generate-content)
 
 ### Chạy thử đặt phòng online
 
