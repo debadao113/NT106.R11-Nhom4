@@ -24,7 +24,9 @@ Project URL và public key xác định project, không cấp quyền quản tr�
 2. Tạo API key trong [Google AI Studio](https://aistudio.google.com/app/apikey). Trong **Supabase Dashboard → Edge Functions → Secrets**, thêm secret tên `GEMINI_API_KEY` và điền khóa làm giá trị. Edge Function đọc khóa trên Supabase. Khi đổi khóa, chỉ cập nhật giá trị secret. FAQ có sẵn sau bước 1, kể cả khi chưa điền khóa.
 3. Mở **Chat AI và FAQ** bằng tài khoản đang hoạt động. Chọn FAQ **Đặt phòng và giữ chỗ**, sau đó thử hỏi “Phòng được giữ bao nhiêu phút?” và “Viết giúp tôi một bài toán Python”. Câu đầu tự tìm mục phù hợp, câu sau báo ngoài phạm vi.
 
-Gemini 3.5 Flash-Lite chọn một mục trong `supabase/functions/chat-khach-san/faq.ts`. App hiển thị nội dung FAQ đã định sẵn. Lịch sử câu hỏi và câu trả lời nằm trong cửa sổ đang mở. Máy chủ giới hạn 6 lượt gọi AI cho mỗi tài khoản trong 60 giây. Sau khi cập nhật nội dung FAQ, triển khai lại Edge Function. [Tài liệu Gemini API](https://aistudio.google.com/api-reference/generate-content)
+Gemini 3.5 Flash-Lite nhận diện các chủ đề trong câu hỏi. Edge Function lấy giá niêm yết từ danh mục và đếm phòng khách có thể đặt theo ngày. Khi hỏi số phòng trống hiện tại, tài khoản khách thấy kết quả cho đêm nay và tài khoản lễ tân thấy số phòng sẵn sàng theo trạng thái phòng. Khi khách hỏi sức chứa hoặc ưu đãi, chatbot hướng dẫn xác nhận với lễ tân vì HotelDesk chưa lưu hai thông tin đó. Các câu hỏi về quy trình dùng nội dung trong `supabase/functions/chat-khach-san/faq.ts`. Máy chủ giới hạn 6 lượt gọi AI cho mỗi tài khoản trong 60 giây. Sau khi cập nhật chatbot, triển khai lại Edge Function. [Tài liệu Gemini API](https://aistudio.google.com/api-reference/generate-content)
+
+Edge Function kiểm tra các mẫu thông tin nhạy cảm trước khi gọi Gemini. Nếu phát hiện thông tin như email, số điện thoại, giấy tờ hoặc mã giao dịch, chatbot yêu cầu khách bỏ thông tin đó và gửi lại câu hỏi.
 
 ### Chạy thử đặt phòng online
 
