@@ -92,7 +92,11 @@ namespace ChuuongTrinhQuanLyKhachSan
             cauHoi.TextChanged += delegate { CapNhatNut(); };
             faq.SelectedIndexChanged += delegate { CapNhatNut(); };
             nutXem.Click += delegate { XemFaq(); };
-            faq.DoubleClick += delegate { if (!dangXuLy) XemFaq(); };
+            faq.MouseClick += (sender, e) =>
+            {
+                if (e.Button == MouseButtons.Left && faq.IndexFromPoint(e.Location) == faq.SelectedIndex)
+                    XemFaq();
+            };
             nutGui.Click += async delegate
             {
                 string hoi = cauHoi.Text.Trim();
@@ -131,7 +135,7 @@ namespace ChuuongTrinhQuanLyKhachSan
 
         private void XemFaq()
         {
-            if (!(faq.SelectedItem is MucFaq muc)) return;
+            if (dangXuLy || !PhienHopLe || !(faq.SelectedItem is MucFaq muc)) return;
             GhiTin("Bạn", muc.CauHoi);
             GhiTin("FAQ", muc.TraLoi);
         }

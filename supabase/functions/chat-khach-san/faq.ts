@@ -1,7 +1,7 @@
 // Nội dung chung dựa trên các luồng HotelDesk đã có. Cập nhật tại đây sau khi nhóm duyệt thay đổi.
 export const faq = [
   {
-    Ma: "tim_phong", Nhan: "Phòng trống và giá",
+    Ma: "tim_phong", Nhan: "Cách xem phòng trống và giá",
     CauHoi: "Tìm phòng trống theo ngày và xem giá ở đâu?",
     TraLoi: "Quý khách có thể xem phòng trống và giá trong mục Tìm và đặt phòng. Chọn ngày đến, ngày đi rồi bấm Tìm phòng để xem loại phòng, loại giường, giá mỗi đêm và tổng tiền.",
   },
@@ -24,10 +24,5 @@ export const faq = [
     Ma: "nhan_phong", Nhan: "Nhận phòng theo mã",
     CauHoi: "Tôi cần chuẩn bị gì để nhận phòng theo mã đơn?",
     TraLoi: "Quý khách vui lòng xuất trình mã đặt phòng và CCCD hoặc hộ chiếu tại quầy lễ tân khi đến trong thời gian lưu trú đã xác nhận.",
-  },
-  {
-    Ma: "tien_ich", Nhan: "Tiện ích và giờ nhận/trả",
-    CauHoi: "Khách sạn có tiện ích gì và giờ nhận, trả phòng là mấy giờ?",
-    TraLoi: "HotelDesk chưa có thông tin về tiện ích và giờ nhận, trả phòng. Quý khách vui lòng liên hệ lễ tân để xác nhận trước khi đặt.",
   },
 ] as const;

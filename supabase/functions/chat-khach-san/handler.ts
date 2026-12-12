@@ -11,7 +11,7 @@ type Options = {
 
 const NGOAI_PHAM_VI = "ngoai_pham_vi";
 const loiChung = "Chat AI tạm thời gián đoạn. Quý khách vui lòng thử lại hoặc xem mục Câu hỏi thường gặp.";
-const khongCoCauTraLoi = "Tôi không có thông tin về câu hỏi này, vui lòng đặt câu hỏi khác";
+const khongCoCauTraLoi = "Tôi có thể hỗ trợ quý khách về phòng, đặt chỗ, thanh toán và nhận phòng. Quý khách cần hỗ trợ mục nào?";
 const yeuCauBoThongTinRieng = "Quý khách vui lòng bỏ thông tin cá nhân, mã đơn hoặc thông tin thanh toán rồi gửi lại câu hỏi.";
 
 function traJson(status: number, data: object): Response {
@@ -66,6 +66,36 @@ type GeminiOutput = {
 
 type ChuDe = { ma: string[]; ngayNhan: string; ngayTra: string };
 
+function chuanHoaCauHoi(cauHoi: string): string {
+  return cauHoi.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d")
+    .trim().replace(/[?!.…]+$/, "").trimEnd().replace(/\s+/g, " ");
+}
+
+function traLoiHoiThoai(cauChuan: string): string | undefined {
+  if (/^(?:(?:xin )?chao(?: ban| tro ly| hoteldesk)?|hello|hi)$/.test(cauChuan)) {
+    return "Xin chào quý khách! Tôi là trợ lý HotelDesk. Quý khách muốn xem giá, kiểm tra phòng trống hay tìm hiểu cách đặt phòng?";
+  }
+  if (/^(?:hom nay|bay gio|bua nay) (?:la )?(?:thu may|ngay (?:may|bao nhieu))(?: vay| a)?$/.test(cauChuan)) {
+    const homNay = ngayTaiKhachSan();
+    const thu = new Intl.DateTimeFormat("vi-VN", { weekday: "long", timeZone: "UTC" })
+      .format(new Date(`${homNay}T00:00:00Z`)).replace(/^Thứ/u, "thứ");
+    const ngay = homNay.split("-").reverse().join("/");
+    return `Hôm nay là ${thu}, ngày ${ngay}.`;
+  }
+}
+
+// Chỉ khớp toàn câu để các câu có ngày cụ thể hoặc nhiều ý vẫn đến bộ phân loại.
+const mauCauDonGian: ReadonlyArray<readonly [string, RegExp]> = [
+  ["tim_phong", /^(?:xem phong trong(?: va gia)? o dau|xem gia phong o dau|tim phong trong the nao)$/],
+  ["giu_cho", /^(?:(?:dat phong|giu cho) (?:the nao|nhu the nao)|(?:dat phong|giu cho) o dau)$/],
+  ["giu_cho", /^(?:(?:don )?giu cho (?:duoc )?bao lau|phong duoc giu (?:bao lau|bao nhieu phut))$/],
+  ["huy_don", /^(?:toi co the )?huy don(?: dat phong)?(?: (?:duoc )?khong| the nao| nhu the nao)?$/],
+  ["vietqr", /^(?:thanh toan (?:bang )?vietqr(?: the nao| nhu the nao| o dau)?|tao ma vietqr o dau)$/],
+  ["nhan_phong", /^(?:nhan phong can (?:gi|giay to gi)|can (?:chuan bi )?gi de nhan phong)$/],
+  ["phong_trong_hien_tai", /^(?:con bao nhieu phong trong|(?:co|con|co con) phong trong(?: khong)?)(?: hom nay| toi nay)?$/],
+  ["gia_phong", /^(?:gia phong(?: mot dem)?(?: la)? bao nhieu|phong gia bao nhieu(?: mot dem)?)$/],
+];
+
 async function timChuDe(fetcher: typeof fetch, key: string, cauHoi: string, homNay: string): Promise<ChuDe | null> {
   const response = await fetcher("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
     method: "POST",
@@ -112,10 +142,14 @@ export function createHandler(options: Options) {
     const cauHoi = typeof data.CauHoi === "string" ? data.CauHoi.trim() : "";
     if (data.HanhDong === "hoi" && (cauHoi.length === 0 || cauHoi.length > 500))
       return traJson(400, { message: "Câu hỏi cần từ 1 đến 500 ký tự." });
-    const mucTrung = faq.find(muc => muc.CauHoi.toLowerCase() === cauHoi.toLowerCase());
-    const hoiSoPhongTrong = /^còn bao nhiêu phòng trống[?!.]*$/i.test(cauHoi);
     const coThongTinRieng = data.HanhDong === "hoi" && coDuLieuNhayCam(cauHoi);
-    const guiAi = data.HanhDong === "hoi" && !coThongTinRieng && !mucTrung && !hoiSoPhongTrong && !!options.geminiKey;
+    const cauChuan = chuanHoaCauHoi(cauHoi);
+    const dapHoiThoai = traLoiHoiThoai(cauChuan);
+    const maCauDonGian = mauCauDonGian.find(([, mau]) => mau.test(cauChuan))?.[0];
+    const mucTrung = faq.find(muc => muc.Ma === maCauDonGian ||
+      chuanHoaCauHoi(muc.CauHoi) === cauChuan || chuanHoaCauHoi(muc.Nhan) === cauChuan);
+    const guiAi = data.HanhDong === "hoi" && !coThongTinRieng && !dapHoiThoai && !mucTrung &&
+      !maCauDonGian && !!options.geminiKey;
 
     try {
       if (!project || !options.publishableKey) return traJson(503, { message: loiChung });
@@ -137,11 +171,12 @@ export function createHandler(options: Options) {
 
       if (data.HanhDong === "faq") return traJson(200, { Faq: faq });
       if (coThongTinRieng) return traJson(200, { TraLoi: yeuCauBoThongTinRieng });
+      if (dapHoiThoai) return traJson(200, { TraLoi: dapHoiThoai });
       if (mucTrung) return traJson(200, { TraLoi: mucTrung.TraLoi });
       const homNay = ngayTaiKhachSan();
-      if (!hoiSoPhongTrong && !options.geminiKey)
+      if (!maCauDonGian && !options.geminiKey)
         return traJson(503, { message: loiChung });
-      const chuDe = hoiSoPhongTrong ? { ma: ["phong_trong_hien_tai"], ngayNhan: "", ngayTra: "" }
+      const chuDe = maCauDonGian ? { ma: [maCauDonGian], ngayNhan: "", ngayTra: "" }
         : await timChuDe(fetcher, options.geminiKey, cauHoi, homNay);
       if (!chuDe) return traJson(200, { TraLoi: khongCoCauTraLoi });
       const dap = await traLoiVePhong(chuDe.ma, chuDe.ngayNhan, chuDe.ngayTra, homNay, goiRpc);
