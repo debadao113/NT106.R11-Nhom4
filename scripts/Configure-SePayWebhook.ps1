@@ -33,6 +33,7 @@ try {
     $thuMuc = Join-Path (Split-Path $PSScriptRoot -Parent) 'supabase\.temp'
     New-Item -ItemType Directory -Path $thuMuc -Force | Out-Null
     $tepTam = Join-Path $thuMuc ('sepay-' + [Guid]::NewGuid().ToString('N') + '.env')
+    Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1')
     New-Item -ItemType File -Path $tepTam | Out-Null
     # Đặt ACL trước khi ghi bí mật: chỉ tài khoản Windows hiện tại đọc được file.
     $nguoiDung = [Security.Principal.WindowsIdentity]::GetCurrent().User

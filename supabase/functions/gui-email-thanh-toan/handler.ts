@@ -1,3 +1,4 @@
+import { docJson, LoiHttp } from "../_shared/doc-json.ts";
 import { congViecHopLe, emailHopLe, mauUuid, taoThuXacNhan } from "./mau-email.ts";
 import type { ThuXacNhan } from "./mau-email.ts";
 
@@ -19,11 +20,6 @@ export class LoiGuiEmail extends Error {
   }
 }
 
-class LoiXuLy extends Error {
-  status: number;
-  constructor(status: number) { super("Chưa xử lý được email."); this.status = status; }
-}
-
 const traJson = (status: number, duLieu: Record<string, unknown>) => new Response(JSON.stringify(duLieu), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
@@ -37,38 +33,12 @@ async function dungKhoaWorker(khoaNhan: string, khoaDaLuu: string): Promise<bool
   return khac === 0 && /^[a-f0-9]{64}$/i.test(khoaNhan) && /^[a-f0-9]{64}$/i.test(khoaDaLuu);
 }
 
-async function docBody(request: Request): Promise<{ YeuCauId?: string }> {
-  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") throw new LoiXuLy(415);
-  const doDai = request.headers.get("Content-Length");
-  if (doDai !== null && (!/^\d+$/.test(doDai) || Number(doDai) > 4096)) throw new LoiXuLy(413);
-  if (!request.body) throw new LoiXuLy(400);
-  const reader = request.body.getReader();
-  const cacPhan: Uint8Array[] = [];
-  let tong = 0;
-  let henGio: ReturnType<typeof setTimeout>;
-  const hetGio = new Promise<never>((_, reject) => {
-    henGio = setTimeout(() => { reject(new LoiXuLy(408)); void reader.cancel().catch(() => {}); }, 5000);
-  });
-  try {
-    while (true) {
-      const phan = await Promise.race([reader.read(), hetGio]);
-      if (phan.done) break;
-      tong += phan.value.byteLength;
-      if (tong > 4096) { void reader.cancel().catch(() => {}); throw new LoiXuLy(413); }
-      cacPhan.push(phan.value);
-    }
-  } finally { clearTimeout(henGio!); reader.releaseLock(); }
-  const duLieu = new Uint8Array(tong);
-  let viTri = 0;
-  for (const phan of cacPhan) { duLieu.set(phan, viTri); viTri += phan.length; }
-  let body: unknown;
-  try { body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(duLieu)); }
-  catch { throw new LoiXuLy(400); }
-  if (body === null || typeof body !== "object" || Array.isArray(body)
-    || Object.keys(body).some(ten => ten !== "YeuCauId")) throw new LoiXuLy(400);
-  const yeuCauId = (body as { YeuCauId?: unknown }).YeuCauId;
-  if (yeuCauId !== undefined && (typeof yeuCauId !== "string" || !mauUuid.test(yeuCauId))) throw new LoiXuLy(400);
-  return yeuCauId === undefined ? {} : { YeuCauId: yeuCauId.toLowerCase() };
+async function docMaYeuCau(request: Request): Promise<string | null> {
+  const body = await docJson(request, 4096, 5000);
+  if (Object.keys(body).some(ten => ten !== "YeuCauId")) throw new LoiHttp(400);
+  if (body.YeuCauId === undefined) return null;
+  if (typeof body.YeuCauId !== "string" || !mauUuid.test(body.YeuCauId)) throw new LoiHttp(400);
+  return body.YeuCauId.toLowerCase();
 }
 
 // Không nhận email, số tiền hoặc nội dung thư từ client; chỉ dùng bản chụp đã chốt trong database.
@@ -84,41 +54,41 @@ export function createHandler(options: Options) {
 
   return async (request: Request): Promise<Response> => {
     try {
-      if (request.method !== "POST") throw new LoiXuLy(405);
-      if (!origin || !options.serviceKey) throw new LoiXuLy(503);
+      if (request.method !== "POST") throw new LoiHttp(405);
+      if (!origin || !options.serviceKey) throw new LoiHttp(503);
       const authorization = request.headers.get("Authorization") ?? "";
       const khoa = /^Apikey ([a-f0-9]{64})$/i.exec(authorization);
       const token = /^Bearer ([A-Za-z0-9_.-]{20,8192})$/i.exec(authorization);
       const laWorker = !!khoa && await dungKhoaWorker(khoa[1], options.workerKey);
-      if (!laWorker && !token) throw new LoiXuLy(401);
-      const body = await docBody(request);
+      if (!laWorker && !token) throw new LoiHttp(401);
+      const maYeuCau = await docMaYeuCau(request);
       if (!laWorker) {
-        if (!body.YeuCauId) throw new LoiXuLy(400);
+        if (!maYeuCau) throw new LoiHttp(400);
         // PostgREST xác minh JWT và RPC kiểm tra nhân viên đang hoạt động.
-        const quyen = await goiRpc("doc_email_thanh_toan", { p_yeu_cau_id: body.YeuCauId }, token![1]);
-        if (quyen.status === 401 || quyen.status === 403) throw new LoiXuLy(quyen.status);
-        if (quyen.status === 400 || quyen.status === 404) throw new LoiXuLy(404);
-        if (!quyen.ok) throw new LoiXuLy(503);
+        const quyen = await goiRpc("doc_email_thanh_toan", { p_yeu_cau_id: maYeuCau }, token![1]);
+        if (quyen.status === 401 || quyen.status === 403) throw new LoiHttp(quyen.status);
+        if (quyen.status === 400 || quyen.status === 404) throw new LoiHttp(404);
+        if (!quyen.ok) throw new LoiHttp(503);
         const ketQuaQuyen = await quyen.json();
-        if (!ketQuaQuyen) throw new LoiXuLy(404);
+        if (!ketQuaQuyen) throw new LoiHttp(404);
         if (typeof ketQuaQuyen !== "object" || Array.isArray(ketQuaQuyen)
-          || ketQuaQuyen.YeuCauId !== body.YeuCauId) throw new LoiXuLy(503);
+          || ketQuaQuyen.YeuCauId !== maYeuCau) throw new LoiHttp(503);
       }
       // Thiếu cấu hình không được lấy việc ra khỏi hàng đợi.
-      if (!options.daCauHinhSmtp || !emailHopLe(options.emailGui)) throw new LoiXuLy(503);
+      if (!options.daCauHinhSmtp || !emailHopLe(options.emailGui)) throw new LoiHttp(503);
 
       const hanXuLy = Date.now() + 70000;
       let daXuLy = 0;
       // Hai thư mỗi lượt để cả SMTP và ghi kết quả nằm trong hạn gọi Cron 90 giây.
-      const toiDa = body.YeuCauId ? 1 : 2;
+      const toiDa = maYeuCau ? 1 : 2;
       for (let i = 0; i < toiDa && Date.now() < hanXuLy; i++) {
-        const nhan = await goiRpc("nhan_email_can_gui", { p_yeu_cau_id: body.YeuCauId ?? null });
-        if (!nhan.ok) throw new LoiXuLy(503);
+        const nhan = await goiRpc("nhan_email_can_gui", { p_yeu_cau_id: maYeuCau });
+        if (!nhan.ok) throw new LoiHttp(503);
         const viec: unknown = await nhan.json();
         if (viec === null) break;
         // Không xác nhận kết quả cho công việc hỏng hoặc lẫn ID của người gọi.
-        if (!congViecHopLe(viec) || (body.YeuCauId && viec.YeuCauId !== body.YeuCauId)) throw new LoiXuLy(503);
-        let ketQua = "can_kiem_tra";
+        if (!congViecHopLe(viec) || (maYeuCau && viec.YeuCauId !== maYeuCau)) throw new LoiHttp(503);
+        let ketQua: "da_gui" | "loi" | "can_kiem_tra";
         let maThu = "";
         try {
           const thu = taoThuXacNhan(viec, options.emailGui);
@@ -133,13 +103,13 @@ export function createHandler(options: Options) {
           p_id: viec.Id, p_ma_lan_gui: viec.MaLanGui, p_ket_qua: ketQua, p_ma_thu: ketQua === "da_gui" ? maThu : "",
         });
         // SMTP có thể đã nhận thư: không gửi lại nếu bước ghi kết quả SQL bị lỗi.
-        if (!ghi.ok || await ghi.json() !== true) throw new LoiXuLy(503);
+        if (!ghi.ok || await ghi.json() !== true) throw new LoiHttp(503);
         daXuLy++;
       }
       return traJson(200, { DaXuLy: daXuLy });
     } catch (error) {
       // Không trả hoặc log exception của SMTP/SQL vì có thể chứa địa chỉ email hay bí mật.
-      return traJson(error instanceof LoiXuLy ? error.status : 503, { ThanhCong: false });
+      return traJson(error instanceof LoiHttp ? error.status : 503, { ThanhCong: false });
     }
   };
 }

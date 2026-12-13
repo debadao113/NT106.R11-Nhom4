@@ -107,9 +107,6 @@
     <Compile Include="Views\LoginForm.Designer.cs">
       <DependentUpon>LoginForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Views\SessionForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="UI\UiTheme.cs" />
     <Compile Include="UI\OverviewPage.cs">
       <SubType>UserControl</SubType>

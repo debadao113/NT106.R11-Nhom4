@@ -62,7 +62,7 @@ namespace ChuuongTrinhQuanLyKhachSan.UI
                 refreshTimer.Dispose();
                 gomThongBao.Dispose();
             };
-            refreshTimer.Interval = HotelSession.RealtimeDaKetNoi ? 60000 : 15000;
+            refreshTimer.Interval = HotelSession.ChuKyDoiSoatDuLieu;
             refreshTimer.Start();
         }
 
@@ -79,7 +79,7 @@ namespace ChuuongTrinhQuanLyKhachSan.UI
         {
             Post(() =>
             {
-                refreshTimer.Interval = HotelSession.RealtimeDaKetNoi ? 60000 : 15000;
+                refreshTimer.Interval = HotelSession.ChuKyDoiSoatDuLieu;
                 if (!loading && loiGanNhat == null) HienTrangThai();
             });
         }

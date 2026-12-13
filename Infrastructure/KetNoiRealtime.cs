@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -14,6 +15,9 @@ namespace HotelData
     // Kênh chỉ báo dữ liệu đã đổi. Dữ liệu thật luôn được đọc lại qua API có RLS.
     internal sealed class KetNoiRealtime : IDisposable
     {
+        private static readonly TimeSpan HanVaoKenh = TimeSpan.FromSeconds(15);
+        private static readonly TimeSpan ChuKyHeartbeat = TimeSpan.FromSeconds(25);
+        private static readonly TimeSpan HanPhanHoiHeartbeat = TimeSpan.FromSeconds(10);
         private readonly Uri diaChi;
         private readonly string[] cacKenh;
         private readonly Func<Task<string>> layAccessToken;
@@ -133,7 +137,7 @@ namespace HotelData
                 {
                     huyKetNoi.Cancel();
                     socket.Abort();
-                    // Quan sát cả hai task trước khi hủy socket/semaphore.
+                    // Chờ các tác vụ dừng trước khi giải phóng socket và khóa gửi.
                     if (nhan != null) await KetThucAsync(nhan).ConfigureAwait(false);
                     if (giuKetNoi != null) await KetThucAsync(giuKetNoi).ConfigureAwait(false);
                     if (capNhatToken != null) await KetThucAsync(capNhatToken).ConfigureAwait(false);
@@ -168,7 +172,7 @@ namespace HotelData
                     if (kenh == "phoenix" && suKien == "phx_reply" && ma != null)
                     {
                         if (Chuoi(noiDung, "status") == "ok")
-                            Interlocked.CompareExchange(ref phien.NhipChoPhanHoi, null, ma);
+                            NhanPhanHoiHeartbeat(phien, ma);
                         continue;
                     }
                     string maVao;
@@ -202,21 +206,31 @@ namespace HotelData
         private async Task GiuKetNoiAsync(ClientWebSocket socket, SemaphoreSlim khoaGui,
             PhienKetNoi phien, CancellationToken huy)
         {
-            DateTime batDau = DateTime.UtcNow, nhipCuoi = batDau;
+            var dongHo = Stopwatch.StartNew();
+            TimeSpan nhipCuoi = TimeSpan.Zero;
             while (!huy.IsCancellationRequested)
             {
                 await Task.Delay(1000, huy).ConfigureAwait(false);
-                var bayGio = DateTime.UtcNow;
-                if (!phien.DaVaoHetKenh && bayGio - batDau > TimeSpan.FromSeconds(15))
+                TimeSpan daQua = dongHo.Elapsed;
+                if (!phien.DaVaoHetKenh && daQua > HanVaoKenh)
                     throw new IOException("Quá thời gian vào kênh Realtime.");
-                if (Volatile.Read(ref phien.NhipChoPhanHoi) != null && bayGio - nhipCuoi > TimeSpan.FromSeconds(10))
+                TimeSpan tuNhipCuoi = daQua - nhipCuoi;
+                if (Volatile.Read(ref phien.NhipChoPhanHoi) != null && tuNhipCuoi > HanPhanHoiHeartbeat)
                     throw new IOException("Realtime không còn phản hồi.");
-                if (bayGio - nhipCuoi < TimeSpan.FromSeconds(25)) continue;
-                nhipCuoi = bayGio;
+                if (tuNhipCuoi < ChuKyHeartbeat) continue;
+                nhipCuoi = daQua;
                 string maNhip = MaMoi();
                 Volatile.Write(ref phien.NhipChoPhanHoi, maNhip);
                 await GuiAsync(socket, khoaGui, "phoenix", "heartbeat", new { }, maNhip, null, huy).ConfigureAwait(false);
             }
+        }
+
+        private static void NhanPhanHoiHeartbeat(PhienKetNoi phien, string maPhanHoi)
+        {
+            string maDangCho = Volatile.Read(ref phien.NhipChoPhanHoi);
+            // Mã đọc từ JSON có cùng nội dung nhưng là đối tượng string khác.
+            if (maDangCho != null && maDangCho == maPhanHoi)
+                Interlocked.CompareExchange(ref phien.NhipChoPhanHoi, null, maDangCho);
         }
 
         private async Task CapNhatTokenAsync(ClientWebSocket socket, SemaphoreSlim khoaGui,

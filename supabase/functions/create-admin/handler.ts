@@ -1,4 +1,4 @@
-// No service key or user password is ever returned to the WinForms app.
+// Client chỉ nhận hồ sơ tài khoản. Mật khẩu và khóa Supabase không được trả về.
 type Options = { projectUrl: string; serviceKey: string; allowCustomer?: boolean; fetchImpl?: typeof fetch };
 type Profile = { user_id: string; email: string; display_name: string; role: string; is_active: boolean; creation_request_id?: string };
 
@@ -37,8 +37,7 @@ export function createHandler(options: Options) {
       const authorization = request.headers.get("Authorization") ?? "";
       if (!/^Bearer [^\s]+$/i.test(authorization)) throw new ApiError(401, "Vui lòng đăng nhập lại.");
 
-      // Verify the caller with Auth. Never trust a decoded but unverified JWT,
-      // caller-supplied role, or user_metadata.
+      // Xác minh phiên với Auth, rồi lấy quyền hiện tại từ hồ sơ trong database.
       const user = await api("/auth/v1/user", "GET", undefined, authorization.slice(7));
       if (!user.ok || !user.data?.id) throw new ApiError(401, "Phiên đăng nhập không hợp lệ.");
       const caller = await api(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(user.data.id)}&select=user_id,role,is_active`);
@@ -103,12 +102,12 @@ export function createHandler(options: Options) {
         const saved = await api("/rest/v1/profiles", "POST", profile);
         if (!saved.ok) throw new Error("profile write failed");
       } catch {
-        // Auth and PostgREST do not share a transaction. Reconcile a lost write
-        // response before compensating; only the user created above is touched.
+        // Auth và bảng hồ sơ ghi riêng. Đọc lại hồ sơ trước khi quyết định hoàn tác.
         const check = await api(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(profile.user_id)}&select=*`).catch(() => null);
-        if (check?.ok && check.data?.[0]?.creation_request_id === requestId
-          && check.data[0].email === email && check.data[0].role === quyenYeuCau
-          && check.data[0].is_active) return json(200, asAccount(profile));
+        const hoSoDaGhi: Profile | undefined = check?.data?.[0];
+        if (check?.ok && hoSoDaGhi && hoSoDaGhi.creation_request_id === requestId
+          && hoSoDaGhi.email === email && hoSoDaGhi.role === quyenYeuCau && hoSoDaGhi.is_active)
+          return json(200, asAccount(profile));
         // Giữ tài khoản nếu chưa xác minh được kết quả ghi hoặc đã có hồ sơ
         // (ví dụ khách vừa đăng nhập và hồ sơ được tạo bởi luồng đăng nhập).
         if (!check?.ok || !Array.isArray(check.data) || check.data.length !== 0)

@@ -1,3 +1,5 @@
+import { docJson, LoiHttp } from "../_shared/doc-json.ts";
+
 type Options = {
   projectUrl: string;
   serviceKey: string;
@@ -10,12 +12,6 @@ type Options = {
   fetchImpl?: typeof fetch;
 };
 
-class WebhookError extends Error {
-  status: number;
-  constructor(status: number) { super("Webhook bị từ chối."); this.status = status; }
-}
-
-const gioiHanBody = 16 * 1024;
 const mauKhoa = /^[A-Za-z0-9_-]{32,128}$/;
 const mauMaThanhToan = /^(?:HD|DP)[A-F0-9]{16}$/;
 const traJson = (status: number, success: boolean) => new Response(JSON.stringify({ success }), {
@@ -33,67 +29,30 @@ function cungGiaTri(a: Uint8Array, b: Uint8Array): boolean {
   return khac === 0;
 }
 
-async function docJsonCoGioiHan(request: Request): Promise<Record<string, unknown>> {
-  const doDai = request.headers.get("Content-Length");
-  if (doDai !== null && (!/^\d+$/.test(doDai) || Number(doDai) > gioiHanBody))
-    throw new WebhookError(413);
-  if (!request.body) throw new WebhookError(400);
-  const reader = request.body.getReader();
-  const cacPhan: Uint8Array[] = [];
-  let tong = 0;
-  let henGio: ReturnType<typeof setTimeout>;
-  const hetGio = new Promise<never>((_, reject) => {
-    henGio = setTimeout(() => {
-      reject(new WebhookError(408));
-      void reader.cancel().catch(() => {});
-    }, 8000);
-  });
-  try {
-    while (true) {
-      const phan = await Promise.race([reader.read(), hetGio]);
-      if (phan.done) break;
-      tong += phan.value.byteLength;
-      if (tong > gioiHanBody) {
-        void reader.cancel().catch(() => {});
-        throw new WebhookError(413);
-      }
-      cacPhan.push(phan.value);
-    }
-  } finally { clearTimeout(henGio!); reader.releaseLock(); }
-  const duLieu = new Uint8Array(tong);
-  let viTri = 0;
-  for (const phan of cacPhan) { duLieu.set(phan, viTri); viTri += phan.length; }
-  let body: unknown;
-  try { body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(duLieu)); }
-  catch { throw new WebhookError(400); }
-  if (body === null || typeof body !== "object" || Array.isArray(body)) throw new WebhookError(400);
-  return body as Record<string, unknown>;
-}
-
 function chuoi(value: unknown, toiDa: number, choRong = false): string {
   if (typeof value !== "string" || value.length > toiDa || (!choRong && value.trim().length === 0))
-    throw new WebhookError(400);
+    throw new LoiHttp(400);
   return value;
 }
 
 function gioVietNamSangUtc(value: unknown): string {
   const gio = chuoi(value, 19);
-  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(gio)) throw new WebhookError(400);
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(gio)) throw new LoiHttp(400);
   const thoiGian = new Date(gio.replace(" ", "T") + "+07:00");
   // Date có thể tự đổi 30/02 sang tháng sau: đối chiếu lại lịch trước khi nhận.
   if (!Number.isFinite(thoiGian.getTime())
     || new Date(thoiGian.getTime() + 7 * 3600000).toISOString().slice(0, 19).replace("T", " ") !== gio)
-    throw new WebhookError(400);
+    throw new LoiHttp(400);
   return thoiGian.toISOString();
 }
 
 function layMaThanhToan(body: Record<string, unknown>): string | null {
   const noiDung = chuoi(body.content, 4000, true).toUpperCase();
   const cacMa = new Set([...noiDung.matchAll(/(?<![A-Z0-9])(?:HD|DP)[A-F0-9]{16}(?![A-Z0-9])/g)].map(m => m[0]));
-  if (cacMa.size > 1) throw new WebhookError(400);
+  if (cacMa.size > 1) throw new LoiHttp(400);
   const ma = cacMa.size === 1 ? [...cacMa][0] : null;
   const code = body.code == null ? "" : chuoi(body.code, 100, true).trim().toUpperCase();
-  if (ma && mauMaThanhToan.test(code) && ma !== code) throw new WebhookError(400);
+  if (ma && mauMaThanhToan.test(code) && ma !== code) throw new LoiHttp(400);
   // Không dùng riêng `code`: mã cần có trong nội dung chuyển khoản gốc từ ngân hàng.
   return ma;
 }
@@ -124,16 +83,13 @@ export function createHandler(options: Options) {
       const gatewayNhan = dungKhoaThu ? options.testGateway : options.liveGateway;
       if (!/^[0-9]{6}$/.test(binNhan) || !gatewayNhan.trim() || gatewayNhan.length > 100)
         return traJson(503, false);
-      if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json")
-        return traJson(415, false);
-
-      const body = await docJsonCoGioiHan(request);
+      const body = await docJson(request, 16 * 1024, 8000);
       if (typeof body.id !== "number" || !Number.isSafeInteger(body.id) || body.id <= 0
         || typeof body.transferAmount !== "number" || !Number.isSafeInteger(body.transferAmount)
         || body.transferAmount < 1 || body.transferAmount > 9999999999999
-        || (body.transferType !== "in" && body.transferType !== "out")) throw new WebhookError(400);
+        || (body.transferType !== "in" && body.transferType !== "out")) throw new LoiHttp(400);
       const taiKhoan = chuoi(body.accountNumber, 19);
-      if (!/^[0-9]{6,19}$/.test(taiKhoan)) throw new WebhookError(400);
+      if (!/^[0-9]{6,19}$/.test(taiKhoan)) throw new LoiHttp(400);
       const nganHang = chuoi(body.gateway, 100).trim();
       const thoiGian = gioVietNamSangUtc(body.transactionDate);
       const maThanhToan = layMaThanhToan(body);
@@ -169,7 +125,7 @@ export function createHandler(options: Options) {
       return traJson(201, true);
     } catch (error) {
       // Không trả/log exception từ HTTP, SQL hoặc request vì có thể chứa bí mật/PII.
-      return traJson(error instanceof WebhookError ? error.status : 503, false);
+      return traJson(error instanceof LoiHttp ? error.status : 503, false);
     }
   };
 }

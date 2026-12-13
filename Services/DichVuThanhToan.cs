@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mail;
@@ -10,12 +11,14 @@ namespace HotelData
 {
     internal static class DichVuThanhToan
     {
+        private const string LoiChuaCoQr = "Supabase chưa có chức năng thanh toán QR. Cần chạy migration 009 trước khi sử dụng.";
+        private const string LoiChuaCoEmail = "Chưa có chức năng email thanh toán trên Supabase. Cần triển khai migration 011.";
+
         public static async Task<List<DonDatPhongCuaKhach>> DocDonDatPhongCuaKhachAsync()
         {
             try
             {
-                return await HotelSession.SendAsync<List<DonDatPhongCuaKhach>>(HttpMethod.Post,
-                    "rest/v1/rpc/khach_hang_doc_don_dat_phong", new { }).ConfigureAwait(false);
+                return await GoiRpcAsync<List<DonDatPhongCuaKhach>>("khach_hang_doc_don_dat_phong", new { }).ConfigureAwait(false);
             }
             catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
             {
@@ -25,25 +28,23 @@ namespace HotelData
 
         public static Task<VietQrDatPhong> TaoVietQrDatPhongAsync(int maDatPhong)
         {
-            return HotelSession.SendAsync<VietQrDatPhong>(HttpMethod.Post,
-                "rest/v1/rpc/khach_hang_tao_vietqr_dat_phong", new { p_ma_dat_phong = maDatPhong });
+            return GoiRpcAsync<VietQrDatPhong>("khach_hang_tao_vietqr_dat_phong", new { p_ma_dat_phong = maDatPhong });
         }
 
         public static Task<VietQrDatPhong> DocVietQrDatPhongAsync(int maDatPhong)
         {
-            return HotelSession.SendAsync<VietQrDatPhong>(HttpMethod.Post,
-                "rest/v1/rpc/khach_hang_doc_vietqr_dat_phong", new { p_ma_dat_phong = maDatPhong });
+            return GoiRpcAsync<VietQrDatPhong>("khach_hang_doc_vietqr_dat_phong", new { p_ma_dat_phong = maDatPhong });
         }
 
         public static Task<CauHinhThanhToan> DocCauHinhAsync()
         {
-            return GoiAsync<CauHinhThanhToan>("doc_cau_hinh_thanh_toan", new { });
+            return GoiRpcAsync<CauHinhThanhToan>("doc_cau_hinh_thanh_toan", new { }, LoiChuaCoQr);
         }
 
         public static Task<CauHinhThanhToan> LuuCauHinhAsync(CauHinhThanhToan cauHinh)
         {
             if (cauHinh == null) throw new ArgumentNullException(nameof(cauHinh));
-            return GoiAsync<CauHinhThanhToan>("luu_cau_hinh_thanh_toan", new { p_cau_hinh = cauHinh });
+            return GoiRpcAsync<CauHinhThanhToan>("luu_cau_hinh_thanh_toan", new { p_cau_hinh = cauHinh }, LoiChuaCoQr);
         }
 
         public static Task<YeuCauThanhToan> TaoYeuCauAsync(int maLuuTru, DateTime ngayTra, Guid maYeuCau)
@@ -51,46 +52,46 @@ namespace HotelData
             if (maLuuTru <= 0) throw new ArgumentException("Vui lòng chọn kỳ lưu trú cần thanh toán.");
             if (maYeuCau == Guid.Empty) throw new ArgumentException("Mã yêu cầu không hợp lệ.");
             // Không gửi số tiền từ client. Database tính bằng giá đã lưu lúc nhận phòng.
-            return GoiAsync<YeuCauThanhToan>("tao_yeu_cau_thanh_toan", new
+            return GoiRpcAsync<YeuCauThanhToan>("tao_yeu_cau_thanh_toan", new
             {
                 p_ma_luu_tru = maLuuTru,
-                p_ngay_tra = ngayTra.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                p_ngay_tra = ngayTra.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 p_ma_yeu_cau = maYeuCau
-            });
+            }, LoiChuaCoQr);
         }
 
         public static Task<YeuCauThanhToan> DocYeuCauAsync(string id)
         {
-            return GoiAsync<YeuCauThanhToan>("doc_yeu_cau_thanh_toan", new { p_id = MaHopLe(id) });
+            return GoiRpcAsync<YeuCauThanhToan>("doc_yeu_cau_thanh_toan", new { p_id = MaHopLe(id) }, LoiChuaCoQr);
         }
 
         public static Task<YeuCauThanhToan> HuyYeuCauAsync(string id)
         {
-            return GoiAsync<YeuCauThanhToan>("huy_yeu_cau_thanh_toan", new { p_id = MaHopLe(id) });
+            return GoiRpcAsync<YeuCauThanhToan>("huy_yeu_cau_thanh_toan", new { p_id = MaHopLe(id) }, LoiChuaCoQr);
         }
 
         public static Task<EmailThanhToan> DocEmailAsync(string id)
         {
-            return GoiEmailAsync("doc_email_thanh_toan", new { p_yeu_cau_id = MaHopLe(id) });
+            return GoiRpcAsync<EmailThanhToan>("doc_email_thanh_toan", new { p_yeu_cau_id = MaHopLe(id) }, LoiChuaCoEmail);
         }
 
         public static Task<EmailThanhToan> LuuEmailAsync(string id, string email)
         {
-            return GoiEmailAsync("luu_email_thanh_toan", new
+            return GoiRpcAsync<EmailThanhToan>("luu_email_thanh_toan", new
             {
                 p_yeu_cau_id = MaHopLe(id), p_email = KiemTraEmail(email)
-            });
+            }, LoiChuaCoEmail);
         }
 
         public static Task<EmailThanhToan> YeuCauGuiLaiEmailAsync(string id, bool xacNhanGuiLai)
         {
-            return GoiEmailAsync("yeu_cau_gui_lai_email_thanh_toan", new
+            return GoiRpcAsync<EmailThanhToan>("yeu_cau_gui_lai_email_thanh_toan", new
             {
                 p_yeu_cau_id = MaHopLe(id), p_xac_nhan_gui_lai = xacNhanGuiLai
-            });
+            }, LoiChuaCoEmail);
         }
 
-        public static async Task ThuGuiEmailAsync(string id)
+        public static async Task YeuCauGuiEmailAsync(string id)
         {
             try
             {
@@ -123,20 +124,6 @@ namespace HotelData
             return diaChi;
         }
 
-        private static async Task<EmailThanhToan> GoiEmailAsync(string ham, object duLieu)
-        {
-            try
-            {
-                return await HotelSession.SendAsync<EmailThanhToan>(HttpMethod.Post,
-                    "rest/v1/rpc/" + ham, duLieu).ConfigureAwait(false);
-            }
-            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound
-                && ex.Message.IndexOf("function", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                throw new InvalidOperationException("Chưa có chức năng email thanh toán trên Supabase. Cần triển khai migration 011.", ex);
-            }
-        }
-
         private static Guid MaHopLe(string id)
         {
             Guid ma;
@@ -145,16 +132,16 @@ namespace HotelData
             return ma;
         }
 
-        private static async Task<T> GoiAsync<T>(string ham, object duLieu)
+        private static async Task<T> GoiRpcAsync<T>(string ham, object duLieu, string loiChuaTrienKhai = null)
         {
             try
             {
                 return await HotelSession.SendAsync<T>(HttpMethod.Post, "rest/v1/rpc/" + ham, duLieu).ConfigureAwait(false);
             }
-            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound
+            catch (SupabaseException ex) when (loiChuaTrienKhai != null && ex.StatusCode == HttpStatusCode.NotFound
                 && ex.Message.IndexOf("function", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                throw new InvalidOperationException("Supabase chưa có chức năng thanh toán QR. Cần chạy migration 009 trước khi sử dụng.", ex);
+                throw new InvalidOperationException(loiChuaTrienKhai, ex);
             }
         }
     }

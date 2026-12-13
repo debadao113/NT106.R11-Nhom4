@@ -54,6 +54,8 @@ function GoiSupabase {
 
 function TaoTepRieng {
     param([string]$DuongDan)
+    # Dùng module của PowerShell đang chạy, kể cả khi mở 5.1 từ PowerShell 7.
+    Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1')
     New-Item -ItemType File -Path $DuongDan | Out-Null
     $nguoiDung = [Security.Principal.WindowsIdentity]::GetCurrent().User
     $quyen = Get-Acl -LiteralPath $DuongDan
@@ -72,7 +74,7 @@ $tepEnv = Join-Path $thuMuc ($tenTep + '.env')
 $tepSql = Join-Path $thuMuc ($tenTep + '.sql')
 $conTro = [IntPtr]::Zero
 $matKhauBaoVe = $null
-$buoc = 'kiem tra migration 011'
+$buoc = 'chuan bi tep kiem tra migration 011'
 try {
     TaoTepRieng $tepSql
     $kiemTra = @'
@@ -81,6 +83,7 @@ select to_regclass('public.email_xac_nhan_thanh_toan') is not null
     as email_migration_011;
 '@
     [IO.File]::WriteAllText($tepSql, $kiemTra, [Text.UTF8Encoding]::new($false))
+    $buoc = 'kiem tra migration 011'
     GoiSupabase -ThamSo @('db','query',"--remote=$ProjectRef",'--read-only','--file',$tepSql) -XacNhanMigration
 
     Write-Host 'Cau hinh Gmail SMTP cho email thanh toan; khong thay doi email OTP dang nhap.'

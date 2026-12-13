@@ -46,22 +46,14 @@ namespace HotelData
         {
             email = KiemTraEmail(email);
             maOtp = KiemTraMaOtp(maOtp);
-            KetQuaAuth phien = null;
-            try
+            await DungPhienTamAsync(XacMinhOtpAsync(email, maOtp, "signup"), email, async phien =>
             {
-                phien = await ketNoi.SendAsync<KetQuaAuth>(HttpMethod.Post, "auth/v1/verify",
-                    new { email, token = maOtp, type = "signup" }).ConfigureAwait(false);
-                KiemTraPhien(phien, email);
                 var hoSo = await ketNoi.SendAsync<StaffAccount>(HttpMethod.Post,
                     "rest/v1/rpc/khoi_tao_ho_so_khach_hang", new { }, phien.access_token).ConfigureAwait(false);
                 if (hoSo == null || hoSo.UserId != phien.user.id || !hoSo.IsActive
                     || (!hoSo.LaKhachHang && !hoSo.LaNhanVien))
                     throw new IOException("Chưa xác nhận được hồ sơ tài khoản. Vui lòng thử đăng nhập lại.");
-            }
-            finally
-            {
-                await ThuHoiPhienTamAsync(phien).ConfigureAwait(false);
-            }
+            }).ConfigureAwait(false);
         }
 
         public Task GuiMaKhoiPhucAsync(string email)
@@ -76,18 +68,8 @@ namespace HotelData
             email = KiemTraEmail(email);
             maOtp = KiemTraMaOtp(maOtp);
             KiemTraMatKhauMoi(matKhauMoi);
-            KetQuaAuth phien = null;
-            try
-            {
-                phien = await ketNoi.SendAsync<KetQuaAuth>(HttpMethod.Post, "auth/v1/verify",
-                    new { email, token = maOtp, type = "recovery" }).ConfigureAwait(false);
-                KiemTraPhien(phien, email);
-                await CapNhatMatKhauAsync(phien.access_token, matKhauMoi).ConfigureAwait(false);
-            }
-            finally
-            {
-                await ThuHoiPhienTamAsync(phien).ConfigureAwait(false);
-            }
+            await DungPhienTamAsync(XacMinhOtpAsync(email, maOtp, "recovery"), email,
+                phien => CapNhatMatKhauAsync(phien.access_token, matKhauMoi)).ConfigureAwait(false);
         }
 
         public async Task DoiMatKhauAsync(string email, string matKhauHienTai, string matKhauMoi)
@@ -100,13 +82,25 @@ namespace HotelData
             KiemTraMatKhauMoi(matKhauMoi);
             if (matKhauHienTai == matKhauMoi)
                 throw new ArgumentException("Mật khẩu mới phải khác mật khẩu đang dùng.");
-            KetQuaAuth phien = null;
+            var dangNhap = ketNoi.SendAsync<KetQuaAuth>(HttpMethod.Post, "auth/v1/token?grant_type=password",
+                new { email, password = matKhauHienTai });
+            await DungPhienTamAsync(dangNhap, email,
+                phien => CapNhatMatKhauAsync(phien.access_token, matKhauMoi)).ConfigureAwait(false);
+        }
+
+        private Task<KetQuaAuth> XacMinhOtpAsync(string email, string maOtp, string loai)
+        {
+            return ketNoi.SendAsync<KetQuaAuth>(HttpMethod.Post, "auth/v1/verify",
+                new { email, token = maOtp, type = loai });
+        }
+
+        private async Task DungPhienTamAsync(Task<KetQuaAuth> yeuCauPhien, string email, Func<KetQuaAuth, Task> thaoTac)
+        {
+            var phien = await yeuCauPhien.ConfigureAwait(false);
             try
             {
-                phien = await ketNoi.SendAsync<KetQuaAuth>(HttpMethod.Post,
-                    "auth/v1/token?grant_type=password", new { email, password = matKhauHienTai }).ConfigureAwait(false);
                 KiemTraPhien(phien, email);
-                await CapNhatMatKhauAsync(phien.access_token, matKhauMoi).ConfigureAwait(false);
+                await thaoTac(phien).ConfigureAwait(false);
             }
             finally
             {

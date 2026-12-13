@@ -118,7 +118,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                 gomThongBao.Dispose();
                 doiSoat.Dispose();
             };
-            doiSoat.Interval = HotelSession.RealtimeDaKetNoi ? 60000 : 15000;
+            doiSoat.Interval = HotelSession.ChuKyDoiSoatDuLieu;
             doiSoat.Start();
         }
 
@@ -144,7 +144,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         {
             DangLenGiaoDien(() =>
             {
-                doiSoat.Interval = HotelSession.RealtimeDaKetNoi ? 60000 : 15000;
+                doiSoat.Interval = HotelSession.ChuKyDoiSoatDuLieu;
                 if (!dangTai && soPhong.HasValue) HienTrangThai();
             });
         }

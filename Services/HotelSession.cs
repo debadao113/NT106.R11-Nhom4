@@ -27,6 +27,7 @@ namespace HotelData
         public static string CanhBaoLuuPhien { get; private set; }
         public static long PhienHienTai => Interlocked.Read(ref phienHienTai);
         public static bool RealtimeDaKetNoi => Volatile.Read(ref realtimeDaKetNoi) == 1;
+        public static int ChuKyDoiSoatDuLieu => RealtimeDaKetNoi ? 60000 : 15000;
 
         public static event Action Authenticated;
         public static event Action AuthenticationLost;
@@ -214,11 +215,6 @@ namespace HotelData
             {
                 sessionLock.Release();
             }
-        }
-
-        public static Task<object> CheckConnectionAsync()
-        {
-            return SendAsync<object>(HttpMethod.Get, "rest/v1/profiles?select=user_id&limit=1");
         }
 
         public static async Task LogoutAsync(bool revoke = true)

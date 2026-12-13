@@ -11,6 +11,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         private EmailThanhToan thongTinEmail;
         private string maYeuCauEmail;
         private string loiThaoTacEmail;
+        // Số phiên giúp bỏ kết quả tải cũ khi người dùng đã chuyển sang yêu cầu khác.
         private int phienNhapEmail, phienDocEmail;
         private bool dangDocEmail, dangThaoTacEmail, canDocEmail, emailDaSua, dienEmailNoiBo, emailDaDong;
 
@@ -157,13 +158,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             }
             finally
             {
-                dangThaoTacEmail = false;
-                if (!emailDaDong && !IsDisposed)
-                {
-                    CapNhatNutEmail();
-                    canDocEmail = false;
-                    await DocEmailAsync();
-                }
+                await KetThucThaoTacEmailAsync();
             }
         }
 
@@ -189,7 +184,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                 }
                 if (!EmailConHieuLuc(id)) return;
                 lblEmailTrangThai.Text = "Đang yêu cầu dịch vụ kiểm tra hàng đợi email...";
-                await DichVuThanhToan.ThuGuiEmailAsync(id);
+                await DichVuThanhToan.YeuCauGuiEmailAsync(id);
             }
             catch (Exception ex)
             {
@@ -201,14 +196,17 @@ namespace ChuuongTrinhQuanLyKhachSan
             }
             finally
             {
-                dangThaoTacEmail = false;
-                if (!emailDaDong && !IsDisposed)
-                {
-                    CapNhatNutEmail();
-                    canDocEmail = false;
-                    await DocEmailAsync();
-                }
+                await KetThucThaoTacEmailAsync();
             }
+        }
+
+        private async Task KetThucThaoTacEmailAsync()
+        {
+            dangThaoTacEmail = false;
+            if (emailDaDong || IsDisposed) return;
+            CapNhatNutEmail();
+            canDocEmail = false;
+            await DocEmailAsync();
         }
 
         private void CapNhatNutEmail()
