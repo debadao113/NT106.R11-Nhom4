@@ -92,7 +92,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             this.lblTieuDe.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
             this.lblTieuDe.ForeColor = Color.FromArgb(24, 24, 24);
             this.lblHuongDan.Name = "lblHuongDan";
-            this.lblHuongDan.Text = "Admin tạo tài khoản nội bộ; khách tự đăng ký bằng email. Chọn một dòng để khóa hoặc mở khóa.";
+            this.lblHuongDan.Text = "Tạo tài khoản mới hoặc chọn một tài khoản trong danh sách để khóa hay mở khóa.";
             this.lblHuongDan.Dock = DockStyle.Fill;
             this.lblHuongDan.Margin = new Padding(0);
             this.lblHuongDan.ForeColor = Color.FromArgb(100, 105, 110);
@@ -226,7 +226,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             this.cboQuyen.BorderColor = Color.FromArgb(221, 231, 239);
             this.cboQuyen.Font = new Font("Segoe UI", 10F);
             this.cboQuyen.DropDownStyle = ComboBoxStyle.DropDownList;
-            this.cboQuyen.Items.AddRange(new object[] { "Admin", "Lễ tân" });
+            this.cboQuyen.Items.AddRange(new object[] { "Admin", "Lễ tân", "Khách hàng" });
             this.cboQuyen.TabIndex = 4;
             // Các nút thao tác
             this.khungNut.Name = "khungNut";

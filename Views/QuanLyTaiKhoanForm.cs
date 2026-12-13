@@ -39,7 +39,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             bangTaiKhoan.CellFormatting += DinhDangTaiKhoan;
             foreach (var oNhap in new[] { txtTaiKhoan, txtTenHienThi, txtMatKhau, txtXacNhan })
                 oNhap.TextChanged += delegate { XoaYeuCauDangTao(); };
-            cboQuyen.SelectedIndexChanged += delegate { XoaYeuCauDangTao(); };
+            cboQuyen.SelectedIndexChanged += delegate { XoaYeuCauDangTao(); HienHuongDanTaoTaiKhoan(); };
             Shown += async delegate { await TaiLaiAsync(); };
             FormClosing += delegate (object sender, FormClosingEventArgs e)
             {
@@ -68,7 +68,19 @@ namespace ChuuongTrinhQuanLyKhachSan
         }
 
         private bool CoQuyenQuanTri => HotelSession.CurrentAccount?.IsAdmin == true;
+        private bool TaoTaiKhoanKhach => cboQuyen.SelectedIndex == 2;
         private StaffAccount TaiKhoanDangChon => bangTaiKhoan.CurrentRow?.DataBoundItem as StaffAccount;
+
+        private void HienHuongDanTaoTaiKhoan()
+        {
+            lblTaiKhoan.Text = TaoTaiKhoanKhach ? "Email khách hàng" : "Tên tài khoản hoặc email";
+            txtTaiKhoan.AccessibleName = lblTaiKhoan.Text;
+            txtTaiKhoan.PlaceholderText = TaoTaiKhoanKhach ? "Nhập email của khách" : "Ví dụ: nhom4 hoặc email";
+            lblMatKhau.Text = TaoTaiKhoanKhach ? "Mật khẩu ban đầu" : "Mật khẩu";
+            lblGhiChu.Text = TaoTaiKhoanKhach
+                ? "Khách có thể đăng nhập ngay bằng email và mật khẩu này."
+                : "Mật khẩu cần đáp ứng chính sách Supabase. Dùng email thật nếu cần khôi phục bằng email.";
+        }
 
         private void DangLenGiaoDien(Action thaoTac)
         {
@@ -194,6 +206,13 @@ namespace ChuuongTrinhQuanLyKhachSan
         private async Task TaoTaiKhoanAsync()
         {
             if (dangThucHien || !CoQuyenQuanTri) return;
+            string dinhDanh = txtTaiKhoan.Text.Trim();
+            if (TaoTaiKhoanKhach && !dinhDanh.Contains("@"))
+            {
+                lblTrangThai.Text = "Vui lòng nhập email của khách hàng.";
+                txtTaiKhoan.Focus();
+                return;
+            }
             if (string.IsNullOrWhiteSpace(txtTaiKhoan.Text) || string.IsNullOrWhiteSpace(txtTenHienThi.Text)
                 || txtMatKhau.Text.Length < 6 || txtMatKhau.Text != txtXacNhan.Text || cboQuyen.SelectedIndex < 0)
             {
@@ -203,8 +222,9 @@ namespace ChuuongTrinhQuanLyKhachSan
             if (yeuCauDangTao == null)
                 yeuCauDangTao = new AdminRegistration
                 {
-                    UsernameOrEmail = txtTaiKhoan.Text.Trim(), DisplayName = txtTenHienThi.Text.Trim(),
-                    Password = txtMatKhau.Text, Quyen = cboQuyen.SelectedIndex == 0 ? "admin" : "receptionist",
+                    UsernameOrEmail = dinhDanh, DisplayName = txtTenHienThi.Text.Trim(),
+                    Password = txtMatKhau.Text,
+                    Quyen = TaoTaiKhoanKhach ? "customer" : cboQuyen.SelectedIndex == 0 ? "admin" : "receptionist",
                     RequestId = Guid.NewGuid().ToString()
                 };
             // Giữ nguyên RequestId khi kết quả ghi chưa rõ và đầu vào chưa đổi.
@@ -219,7 +239,9 @@ namespace ChuuongTrinhQuanLyKhachSan
                 XoaYeuCauDangTao();
                 txtMatKhau.Clear();
                 txtXacNhan.Clear();
-                lblTrangThai.Text = "Đã tạo tài khoản. Có thể đăng nhập tại màn hình đăng nhập.";
+                lblTrangThai.Text = TaoTaiKhoanKhach
+                    ? "Đã tạo tài khoản khách. Khách có thể đăng nhập ngay bằng email."
+                    : "Đã tạo tài khoản. Có thể đăng nhập tại màn hình đăng nhập.";
                 try { await TaiDanhSachAsync(); }
                 catch { if (!IsDisposed) lblTrangThai.Text += " Chưa tải được danh sách; bấm Tải lại để kiểm tra."; }
             }

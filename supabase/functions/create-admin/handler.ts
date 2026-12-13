@@ -1,5 +1,5 @@
 // No service key or user password is ever returned to the WinForms app.
-type Options = { projectUrl: string; serviceKey: string; fetchImpl?: typeof fetch };
+type Options = { projectUrl: string; serviceKey: string; allowCustomer?: boolean; fetchImpl?: typeof fetch };
 type Profile = { user_id: string; email: string; display_name: string; role: string; is_active: boolean; creation_request_id?: string };
 
 class ApiError extends Error {
@@ -44,7 +44,7 @@ export function createHandler(options: Options) {
       const caller = await api(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(user.data.id)}&select=user_id,role,is_active`);
       if (!caller.ok) throw new ApiError(503, "Không thể kiểm tra quyền. Vui lòng thử lại sau.");
       if (caller.data?.length !== 1 || caller.data[0].role !== "admin" || !caller.data[0].is_active)
-        throw new ApiError(403, "Chỉ admin đang hoạt động được tạo tài khoản nhân viên.");
+        throw new ApiError(403, "Chỉ admin đang hoạt động được tạo tài khoản.");
 
       const raw = await request.text();
       if (raw.length > 8192) throw new ApiError(400, "Dữ liệu quá dài.");
@@ -54,7 +54,8 @@ export function createHandler(options: Options) {
       // Giữ tương thích client cũ: không gửi Quyen thì tạo admin như trước.
       // Chỉ kiểm tra quyền yêu cầu sau khi đã xác minh người gọi là admin.
       const quyenYeuCau = body.Quyen === undefined ? "admin" : body.Quyen;
-      if (quyenYeuCau !== "admin" && quyenYeuCau !== "receptionist")
+      const taoKhach = quyenYeuCau === "customer" && options.allowCustomer === true;
+      if (quyenYeuCau !== "admin" && quyenYeuCau !== "receptionist" && !taoKhach)
         throw new ApiError(400, "Chỉ được tạo tài khoản admin hoặc lễ tân.");
       const identity = typeof body.UsernameOrEmail === "string" ? body.UsernameOrEmail.trim() : "";
       const displayName = typeof body.DisplayName === "string" ? body.DisplayName.trim() : "";
@@ -62,6 +63,8 @@ export function createHandler(options: Options) {
       const requestId = typeof body.RequestId === "string" ? body.RequestId : "";
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))
         throw new ApiError(400, "Mã yêu cầu không hợp lệ.");
+      if (taoKhach && (!identity.includes("@") || identity.toLowerCase().endsWith(".invalid")))
+        throw new ApiError(400, "Nhập email của khách để khách có thể đăng nhập và khôi phục mật khẩu.");
       let email: string;
       if (identity.includes("@")) {
         if (identity.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) throw new ApiError(400, "Email không hợp lệ.");
@@ -81,12 +84,13 @@ export function createHandler(options: Options) {
         return json(200, asAccount(p));
       }
 
-      // Auth account creation also enforces the actual project password policy.
+      // Supabase kiểm tra chính sách mật khẩu. Chỉ đánh dấu email đã xác nhận
+      // cho tài khoản mới do admin tạo qua endpoint này.
       const created = await api("/auth/v1/admin/users", "POST", {
         email, password, email_confirm: true, user_metadata: { display_name: displayName },
       });
       if (!created.ok || !created.data?.id) {
-        const code = created.data?.code ?? created.data?.error_code;
+        const code = created.data?.error_code ?? created.data?.code;
         if (code === "email_exists" || code === "user_already_exists") throw new ApiError(409, "Tài khoản đã tồn tại. Hãy tải lại danh sách.");
         if (code === "weak_password") throw new ApiError(400, "Mật khẩu chưa đáp ứng chính sách Supabase.");
         if (created.status >= 500) throw new ApiError(503, "Chưa xác định được kết quả tạo tài khoản. Kiểm tra danh sách trước khi tạo lại.");
@@ -105,6 +109,10 @@ export function createHandler(options: Options) {
         if (check?.ok && check.data?.[0]?.creation_request_id === requestId
           && check.data[0].email === email && check.data[0].role === quyenYeuCau
           && check.data[0].is_active) return json(200, asAccount(profile));
+        // Giữ tài khoản nếu chưa xác minh được kết quả ghi hoặc đã có hồ sơ
+        // (ví dụ khách vừa đăng nhập và hồ sơ được tạo bởi luồng đăng nhập).
+        if (!check?.ok || !Array.isArray(check.data) || check.data.length !== 0)
+          throw new ApiError(503, "Chưa xác định được kết quả cấp quyền. Kiểm tra danh sách tài khoản trước khi thử lại.");
         const removed = await api(`/auth/v1/admin/users/${encodeURIComponent(profile.user_id)}`, "DELETE").catch(() => null);
         if (!removed?.ok) throw new ApiError(503, "Tài khoản Auth có thể đã tạo nhưng chưa cấp được quyền. Kiểm tra Supabase Auth trước khi tạo lại.");
         throw new ApiError(503, "Chưa cấp được quyền; đã hoàn tác tài khoản vừa tạo. Vui lòng thử lại sau.");

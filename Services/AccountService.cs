@@ -10,7 +10,7 @@ namespace HotelData
         private static void RequireAdmin()
         {
             if (HotelSession.CurrentAccount?.IsAdmin != true)
-                throw new InvalidOperationException("Chỉ admin được quản lý tài khoản admin.");
+                throw new InvalidOperationException("Chỉ admin được quản lý tài khoản.");
         }
 
         public static Task<List<StaffAccount>> GetAccountsAsync()
@@ -29,8 +29,9 @@ namespace HotelData
         public static Task<StaffAccount> TaoTaiKhoanAsync(AdminRegistration taiKhoan)
         {
             RequireAdmin();
-            if (taiKhoan == null || (taiKhoan.Quyen != "admin" && taiKhoan.Quyen != "receptionist"))
-                throw new ArgumentException("Chọn quyền admin hoặc lễ tân.");
+            if (taiKhoan == null || (taiKhoan.Quyen != "admin"
+                && taiKhoan.Quyen != "receptionist" && taiKhoan.Quyen != "customer"))
+                throw new ArgumentException("Chọn quyền admin, lễ tân hoặc khách hàng.");
             return HotelSession.SendAsync<StaffAccount>(HttpMethod.Post, "functions/v1/tao-tai-khoan", taiKhoan);
         }
 
