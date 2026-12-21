@@ -28,6 +28,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtSearchByField = new TableLayoutPanel();
             txtSearchByCaption = new Label();
             txtSearchBy = new Guna2ComboBox();
+            btnEditCustomer = new Guna2Button();
             guna2DataGridView1 = new Guna2DataGridView();
             SuspendLayout();
             this.Size = new Size(980,640);
@@ -121,10 +122,11 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             directoryToolbar.BackColor = Color.Transparent;
             directoryContent.Controls.Add(directoryToolbar,0,0);
             directoryToolbar.Padding = new Padding(0);
-            directoryToolbar.ColumnCount = 2;
+            directoryToolbar.ColumnCount = 3;
             directoryToolbar.RowCount = 1;
-            directoryToolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,66F));
-            directoryToolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,34F));
+            directoryToolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50F));
+            directoryToolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,30F));
+            directoryToolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,20F));
             directoryToolbar.RowStyles.Add(new RowStyle(SizeType.Percent,100F));
             txtNameFilterField.Name = "txtNameFilterField";
             txtNameFilterField.Dock = DockStyle.Fill;
@@ -157,7 +159,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtNameFilter.FillColor = Color.White;
             txtNameFilter.ForeColor = Color.FromArgb(24,24,24);
             txtNameFilter.Font = new Font("Segoe UI",10F);
-            txtNameFilter.PlaceholderText = "Nhập tên khách hàng...";
+            txtNameFilter.PlaceholderText = "Tìm theo tên, SĐT hoặc CCCD...";
             txtNameFilter.MaxLength = 250;
             txtNameFilter.FocusedState.BorderColor = Color.FromArgb(0,120,212);
             txtSearchByField.Name = "txtSearchByField";
@@ -172,6 +174,16 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             txtSearchByField.RowStyles.Add(new RowStyle(SizeType.Absolute,22F));
             txtSearchByField.RowStyles.Add(new RowStyle(SizeType.Absolute,44F));
             txtSearchByField.Margin = new Padding(0,0,12,10);
+            btnEditCustomer.Name = "btnEditCustomer";
+            btnEditCustomer.Dock = DockStyle.Fill;
+            btnEditCustomer.Margin = new Padding(0,22,0,10);
+            btnEditCustomer.Text = "Chỉnh sửa khách";
+            btnEditCustomer.BorderRadius = 7;
+            btnEditCustomer.FillColor = Color.FromArgb(0,120,212);
+            btnEditCustomer.ForeColor = Color.White;
+            btnEditCustomer.Font = new Font("Segoe UI",9.5F,FontStyle.Bold);
+            btnEditCustomer.Cursor = Cursors.Hand;
+            directoryToolbar.Controls.Add(btnEditCustomer,2,0);
             txtSearchByCaption.Name = "txtSearchByCaption";
             txtSearchByCaption.Dock = DockStyle.Fill;
             txtSearchByCaption.Margin = new Padding(0);
@@ -226,6 +238,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
         private TableLayoutPanel txtSearchByField;
         private Label txtSearchByCaption;
         private Guna2ComboBox txtSearchBy;
+        private Guna2Button btnEditCustomer;
         private Guna2DataGridView guna2DataGridView1;
     }
 }
