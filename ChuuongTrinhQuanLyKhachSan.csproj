@@ -57,6 +57,8 @@
     <Compile Include="Infrastructure\LuuPhienDangNhap.cs" />
     <Compile Include="Views\XacThucForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\XacThucForm.Designer.cs"><DependentUpon>XacThucForm.cs</DependentUpon></Compile>
+    <Compile Include="Views\DanhMucDichVuForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="Views\DichVuVaHoaDonForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\HoSoCaNhanForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\KhachHangForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\DonDatPhongCuaKhachForm.cs"><SubType>Form</SubType></Compile>
@@ -120,7 +122,9 @@
     <Compile Include="Infrastructure\KetNoiRealtime.cs" />
     <Compile Include="Infrastructure\TaoAnhQr.cs" />
     <Compile Include="Models\ThanhToan.cs" />
+    <Compile Include="Models\DichVuVaHoaDon.cs" />
     <Compile Include="Services\DichVuThanhToan.cs" />
+    <Compile Include="Services\DichVuHoaDonService.cs" />
     <Compile Include="Views\ThanhToanQrForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\ThanhToanQrForm.Designer.cs"><DependentUpon>ThanhToanQrForm.cs</DependentUpon></Compile>
     <Compile Include="Views\ThanhToanQrForm.ManHinhKhach.cs"><DependentUpon>ThanhToanQrForm.cs</DependentUpon></Compile>
