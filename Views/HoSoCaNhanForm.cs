@@ -19,6 +19,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             NapHoSo();
             luu.Click += async delegate { await LuuHoSoAsync(); };
             doiMatKhau.Click += DoiMatKhau_Click;
+            xoaTaiKhoan.Click += XoaTaiKhoan_Click;
             dong.Click += delegate { Close(); };
             FormClosing += delegate (object sender, FormClosingEventArgs e)
             {
@@ -34,7 +35,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                 email.Text = tenHienThi.Text = "";
                 vaiTro.Text = "Vai trò: Chưa đăng nhập";
                 trangThai.Text = "Trạng thái: Chưa có phiên làm việc";
-                luu.Enabled = doiMatKhau.Enabled = tenHienThi.Enabled = false;
+                luu.Enabled = doiMatKhau.Enabled = xoaTaiKhoan.Enabled = tenHienThi.Enabled = false;
                 BaoKetQua("Vui lòng đăng nhập để xem và cập nhật hồ sơ.", true);
                 return;
             }
@@ -42,7 +43,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             tenHienThi.Text = hoSo.DisplayName;
             vaiTro.Text = "Vai trò: " + (hoSo.IsAdmin ? "Admin" : hoSo.LaKhachHang ? "Khách hàng" : "Lễ tân");
             trangThai.Text = "Trạng thái: " + (hoSo.IsActive ? "Hoạt động" : "Đã khóa");
-            luu.Enabled = doiMatKhau.Enabled = tenHienThi.Enabled = hoSo.IsActive;
+            luu.Enabled = doiMatKhau.Enabled = xoaTaiKhoan.Enabled = tenHienThi.Enabled = hoSo.IsActive;
         }
 
         private async Task LuuHoSoAsync()
@@ -61,7 +62,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                 return;
             }
             dangXuLy = true;
-            luu.Enabled = doiMatKhau.Enabled = dong.Enabled = tenHienThi.Enabled = false;
+            luu.Enabled = doiMatKhau.Enabled = xoaTaiKhoan.Enabled = dong.Enabled = tenHienThi.Enabled = false;
             UseWaitCursor = true;
             BaoKetQua("Đang lưu hồ sơ...", false);
             try
@@ -85,7 +86,7 @@ namespace ChuuongTrinhQuanLyKhachSan
                     UseWaitCursor = false;
                     dong.Enabled = true;
                     bool choPhep = HotelSession.CurrentAccount?.IsActive == true;
-                    luu.Enabled = doiMatKhau.Enabled = tenHienThi.Enabled = choPhep;
+                    luu.Enabled = doiMatKhau.Enabled = xoaTaiKhoan.Enabled = tenHienThi.Enabled = choPhep;
                 }
             }
         }
@@ -97,6 +98,19 @@ namespace ChuuongTrinhQuanLyKhachSan
             {
                 cuaSo.ShowDialog(this);
                 if (!cuaSo.DaDoiMatKhau) return;
+            }
+            CanDangNhapLai = true;
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+
+        private void XoaTaiKhoan_Click(object sender, EventArgs e)
+        {
+            if (dangXuLy || HotelSession.CurrentAccount == null) return;
+            using (var cuaSo = new XoaTaiKhoanForm())
+            {
+                cuaSo.ShowDialog(this);
+                if (!cuaSo.DaXoaTaiKhoan) return;
             }
             CanDangNhapLai = true;
             DialogResult = DialogResult.OK;

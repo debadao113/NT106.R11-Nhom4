@@ -27,6 +27,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             this.hanhDong = new System.Windows.Forms.TableLayoutPanel();
             this.luu = new Guna.UI2.WinForms.Guna2Button();
             this.doiMatKhau = new Guna.UI2.WinForms.Guna2Button();
+            this.xoaTaiKhoan = new Guna.UI2.WinForms.Guna2Button();
             this.thongBao = new System.Windows.Forms.TextBox();
             this.dong = new Guna.UI2.WinForms.Guna2Button();
             this.vungCuon.SuspendLayout();
@@ -104,14 +105,16 @@ namespace ChuuongTrinhQuanLyKhachSan
             this.trangThai.ForeColor = Color.FromArgb(100, 105, 110);
             this.hanhDong.Name = "hanhDong";
             this.hanhDong.Dock = DockStyle.Fill;
-            this.hanhDong.ColumnCount = 2;
+            this.hanhDong.ColumnCount = 3;
             this.hanhDong.RowCount = 1;
             this.hanhDong.Margin = new Padding(0);
-            this.hanhDong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            this.hanhDong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            this.hanhDong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
+            this.hanhDong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
+            this.hanhDong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
             this.hanhDong.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             this.hanhDong.Controls.Add(this.luu, 0, 0);
             this.hanhDong.Controls.Add(this.doiMatKhau, 1, 0);
+            this.hanhDong.Controls.Add(this.xoaTaiKhoan, 2, 0);
             this.luu.Name = "luu";
             this.luu.Dock = DockStyle.Fill;
             this.luu.Text = "Lưu hồ sơ";
@@ -130,6 +133,16 @@ namespace ChuuongTrinhQuanLyKhachSan
             this.doiMatKhau.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             this.doiMatKhau.Enabled = false;
             this.doiMatKhau.TabIndex = 3;
+            this.xoaTaiKhoan.Name = "xoaTaiKhoan";
+            this.xoaTaiKhoan.Dock = DockStyle.Fill;
+            this.xoaTaiKhoan.Text = "Xóa tài khoản";
+            this.xoaTaiKhoan.BorderRadius = 8;
+            this.xoaTaiKhoan.FillColor = Color.FromArgb(253, 242, 242);
+            this.xoaTaiKhoan.ForeColor = Color.FromArgb(175, 45, 45);
+            this.xoaTaiKhoan.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            this.xoaTaiKhoan.Enabled = false;
+            this.xoaTaiKhoan.Margin = new Padding(6, 0, 0, 0);
+            this.xoaTaiKhoan.TabIndex = 4;
             this.thongBao.Name = "thongBao";
             this.thongBao.Dock = DockStyle.Fill;
             this.thongBao.Multiline = true;
@@ -180,6 +193,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         private TableLayoutPanel hanhDong;
         private Guna.UI2.WinForms.Guna2Button luu;
         private Guna.UI2.WinForms.Guna2Button doiMatKhau;
+        private Guna.UI2.WinForms.Guna2Button xoaTaiKhoan;
         private TextBox thongBao;
         private Guna.UI2.WinForms.Guna2Button dong;
     }
