@@ -117,6 +117,7 @@
     <Compile Include="Models\StaffAccount.cs" />
     <Compile Include="Models\AdminRegistration.cs" />
     <Compile Include="Infrastructure\SupabaseClient.cs" />
+    <Compile Include="Infrastructure\DichVuDangNhapGoogle.cs" />
     <Compile Include="Infrastructure\KetNoiRealtime.cs" />
     <Compile Include="Infrastructure\TaoAnhQr.cs" />
     <Compile Include="Models\ThanhToan.cs" />

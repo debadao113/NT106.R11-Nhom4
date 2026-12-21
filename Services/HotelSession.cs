@@ -72,6 +72,35 @@ namespace HotelData
             return CurrentAccount;
         }
 
+        public static async Task<StaffAccount> LoginWithGoogleAsync(CancellationToken cancellationToken = default(CancellationToken))
+        {
+            var cauHinh = SupabaseSettings.Load();
+            var ketQuaOAuth = await DichVuDangNhapGoogle.LayMaXacThucAsync(cauHinh.ProjectUrl, cancellationToken).ConfigureAwait(false);
+
+            await sessionLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                ClearSession();
+                AuthenticationLost?.Invoke();
+                var session = await Client.SendAsync<AuthResponse>(
+                    HttpMethod.Post,
+                    "auth/v1/token?grant_type=pkce",
+                    new { auth_code = ketQuaOAuth.AuthCode, code_verifier = ketQuaOAuth.CodeVerifier }
+                ).ConfigureAwait(false);
+                var hoSo = await TaiHoSoAsync(session).ConfigureAwait(false);
+                SetTokens(session);
+                CurrentAccount = hoSo;
+            }
+            finally
+            {
+                sessionLock.Release();
+            }
+
+            BatDauRealtime();
+            Authenticated?.Invoke();
+            return CurrentAccount;
+        }
+
         public static void DatGhiNhoDangNhap(bool ghiNho)
         {
             sessionLock.Wait();
@@ -149,8 +178,12 @@ namespace HotelData
             if (hoSo == null) throw new IOException("Chưa đọc được hồ sơ tài khoản từ Supabase.");
             if (hoSo.Count == 0)
             {
+                string tenHienThi = LayTenHienThiTuMetadata(phien.user);
+                object thamSo = string.IsNullOrEmpty(tenHienThi)
+                    ? (object)new { }
+                    : new { p_ten_hien_thi = tenHienThi };
                 var moi = await Client.SendAsync<StaffAccount>(HttpMethod.Post,
-                    "rest/v1/rpc/khoi_tao_ho_so_khach_hang", new { }, phien.access_token).ConfigureAwait(false);
+                    "rest/v1/rpc/khoi_tao_ho_so_khach_hang", thamSo, phien.access_token).ConfigureAwait(false);
                 if (moi != null) hoSo.Add(moi);
             }
             if (hoSo.Count != 1 || hoSo[0].UserId != phien.user.id)
@@ -407,6 +440,23 @@ namespace HotelData
             client?.Dispose();
         }
 
+        private static string LayTenHienThiTuMetadata(AuthUser user)
+        {
+            var meta = user?.user_metadata;
+            if (meta == null) return null;
+            foreach (string key in new[] { "display_name", "full_name", "name" })
+            {
+                object value;
+                if (meta.TryGetValue(key, out value) && value != null)
+                {
+                    string text = Convert.ToString(value).Trim();
+                    if (!string.IsNullOrEmpty(text))
+                        return text.Length > 100 ? text.Substring(0, 100) : text;
+                }
+            }
+            return null;
+        }
+
         private sealed class AuthResponse
         {
             public string access_token { get; set; }
@@ -418,6 +468,7 @@ namespace HotelData
         private sealed class AuthUser
         {
             public string id { get; set; }
+            public Dictionary<string, object> user_metadata { get; set; }
         }
     }
 }

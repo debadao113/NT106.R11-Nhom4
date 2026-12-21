@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using HotelData;
@@ -8,6 +9,8 @@ namespace ChuuongTrinhQuanLyKhachSan
 {
     public partial class LoginForm : Form
     {
+        private CancellationTokenSource googleOAuthCts;
+
         public LoginForm()
         {
             InitializeComponent();
@@ -43,6 +46,10 @@ namespace ChuuongTrinhQuanLyKhachSan
                     e.SuppressKeyPress = true;
                     btnLogin.PerformClick();
                 }
+            };
+            FormClosing += delegate
+            {
+                googleOAuthCts?.Cancel();
             };
         }
 
@@ -94,6 +101,45 @@ namespace ChuuongTrinhQuanLyKhachSan
             }
         }
 
+        private async void btnGoogleLogin_Click(object sender, EventArgs e)
+        {
+            if (googleOAuthCts != null)
+            {
+                googleOAuthCts.Cancel();
+                return;
+            }
+
+            googleOAuthCts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+            DatTrangThaiChoGoogle(true);
+            labelError.ForeColor = Color.FromArgb(0, 120, 212);
+            labelError.Text = "Đang mở trình duyệt để đăng nhập Google... (bấm nút trên để hủy)";
+            labelError.Visible = true;
+            try
+            {
+                if (!ghiNhoDangNhap.Checked) HotelSession.DatGhiNhoDangNhap(false);
+                await HotelSession.LoginWithGoogleAsync(googleOAuthCts.Token);
+                HotelSession.DatGhiNhoDangNhap(ghiNhoDangNhap.Checked);
+                await MoManHinhSauDangNhapAsync();
+            }
+            catch (OperationCanceledException ex)
+            {
+                if (!IsDisposed)
+                    BaoLoi(string.IsNullOrWhiteSpace(ex.Message) ? "Đã hủy đăng nhập Google." : ex.Message);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed)
+                    BaoLoi(ex.Message);
+            }
+            finally
+            {
+                googleOAuthCts?.Dispose();
+                googleOAuthCts = null;
+                if (!IsDisposed)
+                    DatTrangThaiChoGoogle(false);
+            }
+        }
+
         private async Task MoManHinhSauDangNhapAsync()
         {
             var taiKhoan = HotelSession.CurrentAccount;
@@ -139,8 +185,15 @@ namespace ChuuongTrinhQuanLyKhachSan
 
         private void DatTrangThaiCho(bool cho)
         {
-            btnLogin.Enabled = lienKetTaiKhoan.Enabled = txtUsername.Enabled = txtPassword.Enabled = ghiNhoDangNhap.Enabled = !cho;
+            btnLogin.Enabled = btnGoogleLogin.Enabled = lienKetTaiKhoan.Enabled = txtUsername.Enabled = txtPassword.Enabled = ghiNhoDangNhap.Enabled = !cho;
             btnLogin.Text = cho ? "Đang đăng nhập..." : "Đăng nhập";
+        }
+
+        private void DatTrangThaiChoGoogle(bool cho)
+        {
+            btnLogin.Enabled = lienKetTaiKhoan.Enabled = txtUsername.Enabled = txtPassword.Enabled = ghiNhoDangNhap.Enabled = !cho;
+            btnGoogleLogin.Enabled = true;
+            btnGoogleLogin.Text = cho ? "Hủy đăng nhập Google" : "Đăng nhập bằng Google";
         }
 
         private void BaoLoi(string noiDung)
