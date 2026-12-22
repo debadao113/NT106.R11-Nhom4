@@ -14,6 +14,7 @@ namespace ChuuongTrinhQuanLyKhachSan
         {
             Interval = 60000
         };
+        private readonly Guna2Button nutNhatKy;
         public DashboardForm()
         {
             InitializeComponent();
@@ -46,6 +47,15 @@ namespace ChuuongTrinhQuanLyKhachSan
                 using (var chat = new ChatAiForm()) chat.ShowDialog(this);
             };
             navigation.Controls.Add(nutChatAi);
+            nutNhatKy = UiTheme.Button("Nhật ký thao tác");
+            nutNhatKy.Name = "nutNhatKyThaoTac";
+            nutNhatKy.Margin = btnAccounts.Margin;
+            nutNhatKy.Click += delegate
+            {
+                if (HotelSession.CurrentAccount?.IsAdmin != true) return;
+                using (var nhatKy = new ChuuongTrinhQuanLyKhachSan.Views.NhatKyThaoTacForm()) nhatKy.ShowDialog(this);
+            };
+            navigation.Controls.Add(nutNhatKy);
             navigation.SizeChanged += delegate { ResizeMenu(); };
             ResizeMenu();
             overviewPage.CheckInRequested += delegate
@@ -109,6 +119,7 @@ namespace ChuuongTrinhQuanLyKhachSan
             sessionLabel.Text = account == null ? "Chưa có phiên làm việc" : "Đang làm việc · " + account.DisplayName;
             bool isAdmin = account?.IsAdmin == true;
             btnEmployee.Visible = btnAccounts.Visible = isAdmin;
+            if (nutNhatKy != null) nutNhatKy.Visible = isAdmin;
             if (btnEmployee.Checked && !isAdmin)
                 btnOverview.PerformClick();
             Text = "HotelDesk | " + (account?.DisplayName ?? "Không gian lễ tân");

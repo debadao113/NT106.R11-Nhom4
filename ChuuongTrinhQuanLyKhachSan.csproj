@@ -54,6 +54,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Services\DichVuXacThuc.cs" />
+    <Compile Include="Services\NhatKyService.cs" />
     <Compile Include="Infrastructure\LuuPhienDangNhap.cs" />
     <Compile Include="Views\XacThucForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\XacThucForm.Designer.cs"><DependentUpon>XacThucForm.cs</DependentUpon></Compile>
@@ -63,6 +64,7 @@
     <Compile Include="Views\SuaNhanVienForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\DanhMucDichVuForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\DichVuVaHoaDonForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="Views\NhatKyThaoTacForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\HoSoCaNhanForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\KhachHangForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Views\DonDatPhongCuaKhachForm.cs"><SubType>Form</SubType></Compile>
