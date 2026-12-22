@@ -88,6 +88,35 @@ namespace HotelData
                 phien => CapNhatMatKhauAsync(phien.access_token, matKhauMoi)).ConfigureAwait(false);
         }
 
+        public Task GuiMaXoaTaiKhoanAsync(string email)
+        {
+            email = KiemTraEmail(email);
+            return ketNoi.SendAsync<object>(HttpMethod.Post, "auth/v1/otp",
+                new { email, create_user = false });
+        }
+
+        public async Task XoaTaiKhoanBangMatKhauAsync(string email, string matKhauHienTai)
+        {
+            email = KiemTraEmail(email, choPhepEmailKyThuat: true);
+            if (string.IsNullOrEmpty(matKhauHienTai) || matKhauHienTai.Length > 128)
+                throw new ArgumentException("Vui lòng nhập mật khẩu hiện tại để xác minh chính chủ.");
+            var dangNhap = ketNoi.SendAsync<KetQuaAuth>(HttpMethod.Post, "auth/v1/token?grant_type=password",
+                new { email, password = matKhauHienTai });
+            await DungPhienTamAsync(dangNhap, email,
+                phien => ketNoi.SendAsync<object>(HttpMethod.Post, "functions/v1/xoa-tai-khoan", new { }, phien.access_token))
+                .ConfigureAwait(false);
+        }
+
+        public async Task XoaTaiKhoanBangOtpAsync(string email, string maOtp)
+        {
+            email = KiemTraEmail(email);
+            maOtp = KiemTraMaOtp(maOtp);
+            var xacMinh = XacMinhOtpAsync(email, maOtp, "email");
+            await DungPhienTamAsync(xacMinh, email,
+                phien => ketNoi.SendAsync<object>(HttpMethod.Post, "functions/v1/xoa-tai-khoan", new { }, phien.access_token))
+                .ConfigureAwait(false);
+        }
+
         private Task<KetQuaAuth> XacMinhOtpAsync(string email, string maOtp, string loai)
         {
             return ketNoi.SendAsync<KetQuaAuth>(HttpMethod.Post, "auth/v1/verify",
