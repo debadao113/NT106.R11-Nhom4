@@ -38,7 +38,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views
             MinimumSize = new Size(860, 540);
 
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(14) };
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78F));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 88F));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 110F));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
@@ -47,7 +47,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views
             var filterCard = new Guna2Panel
             {
                 Dock = DockStyle.Fill, FillColor = Color.White, BorderRadius = 10,
-                BorderColor = Color.FromArgb(221, 231, 239), BorderThickness = 1, Padding = new Padding(12),
+                BorderColor = Color.FromArgb(221, 231, 239), BorderThickness = 1, Padding = new Padding(12, 10, 12, 10),
                 Margin = new Padding(0, 0, 0, 8)
             };
             var filterLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 1 };
@@ -163,8 +163,15 @@ namespace ChuuongTrinhQuanLyKhachSan.Views
 
                 if (IsDisposed) return;
                 grid.DataSource = ds;
-                if (grid.Columns["DuLieu"] != null)
-                    grid.Columns["DuLieu"].Visible = false;
+                if (grid.Columns["DuLieu"] != null) grid.Columns["DuLieu"].Visible = false;
+                if (grid.Columns["Id"] != null) { grid.Columns["Id"].HeaderText = "Mã"; grid.Columns["Id"].FillWeight = 45; }
+                if (grid.Columns["ThoiGian"] != null) { grid.Columns["ThoiGian"].HeaderText = "Thời gian"; grid.Columns["ThoiGian"].FillWeight = 115; }
+                if (grid.Columns["NguoiThucHien"] != null) { grid.Columns["NguoiThucHien"].HeaderText = "Người thực hiện"; grid.Columns["NguoiThucHien"].FillWeight = 140; }
+                if (grid.Columns["VaiTro"] != null) { grid.Columns["VaiTro"].HeaderText = "Vai trò"; grid.Columns["VaiTro"].FillWeight = 65; }
+                if (grid.Columns["HanhDong"] != null) { grid.Columns["HanhDong"].HeaderText = "Hành động"; grid.Columns["HanhDong"].FillWeight = 70; }
+                if (grid.Columns["DoiTuong"] != null) { grid.Columns["DoiTuong"].HeaderText = "Đối tượng"; grid.Columns["DoiTuong"].FillWeight = 90; }
+                if (grid.Columns["MaDoiTuong"] != null) { grid.Columns["MaDoiTuong"].HeaderText = "Mã ĐT"; grid.Columns["MaDoiTuong"].FillWeight = 55; }
+                if (grid.Columns["MoTa"] != null) { grid.Columns["MoTa"].HeaderText = "Mô tả"; grid.Columns["MoTa"].FillWeight = 180; }
 
                 lblTrangThai.ForeColor = Color.FromArgb(0, 103, 184);
                 lblTrangThai.Text = $"Đã tải {ds.Count} sự kiện nhật ký (tối đa 200 sự kiện gần nhất).";

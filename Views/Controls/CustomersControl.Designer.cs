@@ -114,7 +114,7 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             directoryContent.ColumnCount = 1;
             directoryContent.RowCount = 2;
             directoryContent.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100F));
-            directoryContent.RowStyles.Add(new RowStyle(SizeType.Absolute,74F));
+            directoryContent.RowStyles.Add(new RowStyle(SizeType.Absolute,82F));
             directoryContent.RowStyles.Add(new RowStyle(SizeType.Percent,100F));
             directoryToolbar.Name = "directoryToolbar";
             directoryToolbar.Dock = DockStyle.Fill;
