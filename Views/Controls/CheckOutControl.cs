@@ -35,6 +35,25 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
                 if (HotelSession.CurrentAccount?.IsAdmin != true) return;
                 using (var cauHinh = new CauHinhThanhToanForm()) cauHinh.ShowDialog(this);
             };
+            btnDichVuHoaDon.Click += async delegate
+            {
+                if (id <= 0 || HotelSession.CurrentAccount?.LaNhanVien != true) return;
+                using (var form = new ChuuongTrinhQuanLyKhachSan.Views.DichVuVaHoaDonForm(id, txtCheckOutDate.Value.Date))
+                {
+                    form.ShowDialog(this);
+                    if (form.DaTraPhong)
+                    {
+                        ClearInputs();
+                        if (cloud != null) await cloud.RefreshAsync();
+                    }
+                }
+            };
+            btnDanhMucDichVu.Click += delegate
+            {
+                if (HotelSession.CurrentAccount?.LaNhanVien != true) return;
+                using (var form = new ChuuongTrinhQuanLyKhachSan.Views.DanhMucDichVuForm())
+                    form.ShowDialog(this);
+            };
             HotelSession.Authenticated += CapNhatQuyen;
             HotelSession.AuthenticationLost += CapNhatQuyen;
             VisibleChanged += delegate { CapNhatNutThanhToan(); };
@@ -55,7 +74,8 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
 
         private void CapNhatNutThanhToan()
         {
-            btnThanhToanQr.Enabled = id > 0 && HotelSession.CurrentAccount?.LaNhanVien == true;
+            btnThanhToanQr.Enabled = btnDichVuHoaDon.Enabled = id > 0 && HotelSession.CurrentAccount?.LaNhanVien == true;
+            btnDanhMucDichVu.Enabled = HotelSession.CurrentAccount?.LaNhanVien == true;
             btnCauHinhQr.Visible = HotelSession.CurrentAccount?.IsAdmin == true;
             btnCauHinhQr.Enabled = btnCauHinhQr.Visible;
         }
