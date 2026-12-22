@@ -17,6 +17,12 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
             tabControl1.SelectedIndexChanged += tabEmployee_SelectedIndexChanged;
             UiTheme.StyleGrid(guna2DataGridView3);
             labelToSET.Text = "Tự động";
+            employeesListHint.Text = "Hồ sơ nhân sự (tách biệt với tài khoản đăng nhập ở mục Quản lý tài khoản). Nhấp đúp dòng để sửa.";
+            employeeInfoHint.Text = "Hồ sơ nhân sự chỉ lưu thông tin liên hệ, không cấp quyền đăng nhập hệ thống.";
+            guna2DataGridView1.CellDoubleClick += async delegate (object sender, DataGridViewCellEventArgs e)
+            {
+                if (e.RowIndex >= 0) await EditSelectedEmployeeAsync();
+            };
             guna2DataGridView1.ReadOnly = guna2DataGridView3.ReadOnly = true;
             guna2DataGridView1.AllowUserToAddRows = guna2DataGridView3.AllowUserToAddRows = false;
             cloud = new CloudScreen(this, "EMPLOYEES_CHANGED", LoadEmployeesAsync, () =>
@@ -50,19 +56,19 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
 
         private async void btnRegistation_Click(object sender, EventArgs e)
         {
-            long mobile;
-            if (!long.TryParse(txtMobile.Text, out mobile) || mobile <= 0)
+            string loi = SuaNhanVienForm.KiemTraThongTin(txtName.Text, txtMobile.Text, txtEmail.Text);
+            if (loi != null)
             {
-                MessageBox.Show("Số điện thoại không hợp lệ.");
+                MessageBox.Show(loi);
                 return;
             }
 
             var employee = new EmployeeRegistration
             {
-                Name = txtName.Text,
+                Name = txtName.Text.Trim(),
                 Phone = txtMobile.Text.Trim(),
                 Gender = txtGender.Text,
-                Email = txtEmail.Text
+                Email = txtEmail.Text.Trim()
             };
             await cloud.WriteAsync(btnRegistation, async () =>
             {
@@ -73,6 +79,18 @@ namespace ChuuongTrinhQuanLyKhachSan.Views.Controls
                 MessageBox.Show("Đã thêm nhân viên mã " + employeeId + ".");
                 await cloud.RefreshAsync();
             });
+        }
+
+        private async Task EditSelectedEmployeeAsync()
+        {
+            var selected = guna2DataGridView1.CurrentRow?.DataBoundItem as EmployeeRecord;
+            if (selected == null) return;
+            using (var form = new SuaNhanVienForm(selected))
+            {
+                form.ShowDialog(FindForm());
+                if (form.DaCapNhat && cloud != null)
+                    await cloud.RefreshAsync();
+            }
         }
 
         public void ClearInputs()

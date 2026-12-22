@@ -42,6 +42,36 @@ namespace HotelData
             return result;
         }
 
+        public static async Task<bool> UpdateCustomerAsync(int stayId, CustomerRegistration customer)
+        {
+            try
+            {
+                bool result = await HotelSession.SendAsync<bool>(
+                    HttpMethod.Post,
+                    "rest/v1/rpc/hotel_update_customer",
+                    new
+                    {
+                        p_stay_id = stayId,
+                        p_customer = new
+                        {
+                            customer.Name,
+                            customer.Phone,
+                            customer.Nationality,
+                            customer.Gender,
+                            customer.BirthDate,
+                            customer.IdentityDocument,
+                            customer.Address
+                        }
+                    }).ConfigureAwait(false);
+                HotelSession.NotifyChanged("CUSTOMERS_CHANGED");
+                return result;
+            }
+            catch (SupabaseException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new InvalidOperationException("Supabase chưa có chức năng cập nhật khách hàng. Cần chạy migration 020_quan_ly_khach_hang_nhan_vien.sql.", ex);
+            }
+        }
+
         public static Task<List<EmployeeRecord>> GetEmployeesAsync()
         {
             return HotelSession.SendAsync<List<EmployeeRecord>>(HttpMethod.Get, "rest/v1/employees?select=Id:id,Name:name,Phone:phone,Gender:gender,Email:email&order=id");
@@ -52,6 +82,19 @@ namespace HotelData
             var result = await HotelSession.SendAsync<List<EmployeeRecord>>(HttpMethod.Post, "rest/v1/employees?select=Id:id", new { name = employee.Name, phone = employee.Phone, gender = employee.Gender, email = employee.Email }).ConfigureAwait(false);
             HotelSession.NotifyChanged("EMPLOYEES_CHANGED");
             return result[0].Id;
+        }
+
+        public static async Task<bool> UpdateEmployeeAsync(int employeeId, EmployeeRegistration employee)
+        {
+            var updated = await HotelSession.SendAsync<List<EmployeeRecord>>(
+                new HttpMethod("PATCH"),
+                "rest/v1/employees?id=eq." + employeeId + "&select=Id:id",
+                new { name = employee.Name, phone = employee.Phone, gender = employee.Gender, email = employee.Email }
+            ).ConfigureAwait(false);
+            if (updated == null || updated.Count == 0)
+                throw new InvalidOperationException("Không tìm thấy nhân viên hoặc chưa cấp quyền cập nhật (migration 020).");
+            HotelSession.NotifyChanged("EMPLOYEES_CHANGED");
+            return true;
         }
 
         public static async Task<bool> DeleteEmployeeAsync(int employeeId)
